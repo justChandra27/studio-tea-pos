@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f35">
+  <title>Studio Tea — Kasir Sementara</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">ST</div><div><strong>studio tea</strong><small>SALES WORKSPACE</small></div></div>
+      <nav>
+        <button class="nav-link active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-link" data-page="pos"><span>＋</span> Transaksi</button>
+        <button class="nav-link" data-page="menus"><span>☷</span> Manajemen Menu</button>
+        <button class="nav-link" data-page="history"><span>◷</span> Riwayat Transaksi</button>
+        <button class="nav-link" data-page="sales"><span>▤</span> Data Penjualan</button>
+      </nav>
+      <div class="sidebar-note"><span class="live-dot"></span> Mode pencatatan lokal <small>Data tersimpan di browser ini</small></div>
+      <div class="sidebar-foot">STUDIO TEA · TEMPORARY POS<br><span>Versi 1.0</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow" id="page-eyebrow">RINGKASAN</div><h1 id="page-title">Dashboard</h1></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="primary-btn" id="quick-sale">＋ Transaksi Baru</button></div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="welcome"><div><p class="eyebrow light">STUDIO TEA · SALES OVERVIEW</p><h2>Selamat datang di ruang kasir.</h2><p>Pantau penjualan dan catat setiap pesanan dengan rapi.</p></div><div class="welcome-art">✳</div></div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-label">Omzet hari ini <span>↗</span></div><strong id="stat-revenue">Rp0</strong><small>Transaksi berhasil hari ini</small></article>
+          <article class="stat-card"><div class="stat-label">Transaksi hari ini <span>▣</span></div><strong id="stat-orders">0</strong><small>Pesanan tersimpan</small></article>
+          <article class="stat-card"><div class="stat-label">Produk terjual <span>◫</span></div><strong id="stat-items">0</strong><small>Total kuantitas item</small></article>
+          <article class="stat-card"><div class="stat-label">Menu aktif <span>☷</span></div><strong id="stat-menus">0</strong><small>Menu tersedia di kasir</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel"><div class="panel-heading"><div><h3>Transaksi terbaru</h3><p>Aktivitas penjualan terakhir</p></div><button class="text-btn" data-go="history">Lihat semua →</button></div><div id="dashboard-recent" class="table-wrap"></div></article>
+          <article class="panel payment-panel"><div class="panel-heading"><div><h3>Metode pembayaran</h3><p>Ringkasan transaksi hari ini</p></div></div><div id="payment-summary" class="payment-summary"></div><div class="tip-box">✦ <span>Pastikan setiap pesanan disimpan agar data penjualan dapat digunakan untuk analisis.</span></div></article>
+        </div>
+      </section>
+
+      <section class="page" id="page-pos">
+        <div class="pos-layout">
+          <div class="menu-picker panel">
+            <div class="panel-heading"><div><h3>Pilih menu</h3><p>Tambahkan item ke pesanan pelanggan</p></div><span class="pill" id="menu-count">0 menu</span></div>
+            <input class="search-input" id="menu-search" placeholder="⌕  Cari nama menu..." autocomplete="off">
+            <div class="category-tabs" id="category-tabs"></div>
+            <div class="menu-grid" id="pos-menu-grid"></div>
+          </div>
+          <div class="cart panel">
+            <div class="panel-heading"><div><h3>Pesanan saat ini</h3><p id="cart-date"></p></div><button class="text-btn" id="clear-cart">Kosongkan</button></div>
+            <div id="cart-items" class="cart-items"><div class="empty-state">Keranjang masih kosong.<br><small>Pilih menu untuk memulai pesanan.</small></div></div>
+            <div class="cart-bottom">
+              <label class="field-label">Metode pembayaran</label>
+              <div class="payment-choice"><button class="pay-option selected" data-payment="Cash">Cash</button><button class="pay-option" data-payment="QRIS">QRIS</button></div>
+              <div class="total-row"><span>Total pembayaran</span><strong id="cart-total">Rp0</strong></div>
+              <button class="primary-btn checkout-btn" id="save-transaction" disabled>Simpan Transaksi <span>→</span></button>
+              <small class="secure-note">ID transaksi dibuat otomatis saat pesanan disimpan.</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-menus">
+        <div class="section-toolbar"><div><h3>Daftar menu Studio Tea</h3><p>Atur nama, kategori, harga, ukuran, dan jenis penyajian.</p></div><button class="primary-btn" id="add-menu">＋ Tambah Menu</button></div>
+        <div class="panel"><div class="table-wrap" id="menu-table"></div></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="section-toolbar"><div><h3>Semua transaksi</h3><p>Telusuri pesanan yang pernah dicatat.</p></div><div class="toolbar-actions"><input type="date" id="history-from" class="date-input"><span>s/d</span><input type="date" id="history-to" class="date-input"><button class="secondary-btn" id="reset-history">Reset</button></div></div>
+        <div class="panel"><div class="table-wrap" id="history-table"></div></div>
+      </section>
+
+      <section class="page" id="page-sales">
+        <div class="section-toolbar"><div><h3>Data penjualan untuk penelitian</h3><p>Ekspor data transaksi ke Excel dengan satu baris untuk setiap item pesanan.</p></div><button class="primary-btn" id="export-excel">↓ Export Excel</button></div>
+        <div class="export-banner"><div class="export-icon">⇩</div><div><strong>Dataset siap diolah</strong><p>File Excel berisi sheet Detail Penjualan dan Ringkasan Transaksi. ID yang sama menandakan item dalam satu pesanan.</p></div></div>
+        <div class="stat-grid compact">
+          <article class="stat-card"><div class="stat-label">Total transaksi</div><strong id="sales-orders">0</strong><small>Transaksi tidak dibatalkan</small></article>
+          <article class="stat-card"><div class="stat-label">Total baris item</div><strong id="sales-rows">0</strong><small>Detail item penjualan</small></article>
+          <article class="stat-card"><div class="stat-label">Total omzet</div><strong id="sales-revenue">Rp0</strong><small>Akumulasi transaksi aktif</small></article>
+        </div>
+        <div class="panel"><div class="panel-heading"><div><h3>Pratinjau detail penjualan</h3><p>Kolom utama untuk pengolahan dataset Apriori</p></div><span class="pill">Preview 10 baris</span></div><div id="sales-preview" class="table-wrap"></div></div>
+        <p class="footnote">Catatan: data disimpan di browser/perangkat ini. Ekspor Excel secara berkala sebagai salinan data.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="menu-dialog" class="modal">
+    <form id="menu-form" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button type="button" class="icon-btn" data-close="menu-dialog">×</button></div>
+      <input type="hidden" id="menu-id">
+      <label>Nama menu<input id="menu-name" required maxlength="70" placeholder="Contoh: Lemon Tea"></label>
+      <label>Kategori<select id="menu-category" required><option value="Tea">Tea</option><option value="Coffee">Coffee</option><option value="Milk">Milk</option><option value="Mocktail">Mocktail</option></select></label>
+      <div class="form-subtitle">Harga per ukuran</div>
+      <div class="price-grid"><label><span><input type="checkbox" id="has-m" checked> Size M (Medium)</span><input type="number" id="price-m" min="0" step="500" placeholder="Harga M"></label><label><span><input type="checkbox" id="has-l" checked> Size L (Large)</span><input type="number" id="price-l" min="0" step="500" placeholder="Harga L"></label></div>
+      <div class="form-subtitle">Jenis penyajian</div>
+      <div class="check-row"><label><input type="checkbox" id="serve-ice" checked> ICE</label><label><input type="checkbox" id="serve-hot" checked> HOT</label></div>
+      <div class="modal-actions"><button type="button" class="secondary-btn" data-close="menu-dialog">Batal</button><button class="primary-btn" type="submit">Simpan Menu</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="variant-dialog" class="modal small-modal">
+    <form id="variant-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">PILIH VARIAN</p><h2 id="variant-title">Nama Menu</h2></div><button type="button" class="icon-btn" data-close="variant-dialog">×</button></div>
+      <input type="hidden" id="variant-menu-id"><label>Ukuran<select id="variant-size"></select></label><label>Suhu<select id="variant-temp"></select></label><div class="variant-price" id="variant-price">Rp0</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close="variant-dialog">Batal</button><button type="submit" class="primary-btn">Tambah ke Pesanan</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
