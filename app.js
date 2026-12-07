@@ -17,7 +17,7 @@ function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('sho
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 const pageInfo={dashboard:['RINGKASAN','Dashboard'],pos:['PENJUALAN','Transaksi'],menus:['KATALOG PRODUK','Manajemen Menu'],history:['AKTIVITAS KASIR','Riwayat Transaksi'],sales:['DATASET PENELITIAN','Data Penjualan']};
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('page-eyebrow').textContent=pageInfo[page][0];$('page-title').textContent=pageInfo[page][1];if(page==='pos')renderPOS();if(page==='menus')renderMenus();if(page==='history')renderHistory();if(page==='sales')renderSales()}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('page-eyebrow').textContent=pageInfo[page][0];$('page-title').textContent=pageInfo[page][1];if(page==='pos')renderPOS();if(page==='menus')renderMenus();if(page==='history')renderHistory();if(page==='sales')renderSales();window.scrollTo(0,0)}
 document.querySelectorAll('.nav-link').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 $('quick-sale').onclick=()=>go('pos');
