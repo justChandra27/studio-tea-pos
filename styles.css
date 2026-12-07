@@ -961,11 +961,19 @@ select:focus {
   outline: none;
 }
 
+#beverage-fields:not([hidden]),
+#food-fields:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
 .form-subtitle {
-  margin: 4px 0 -7px;
+  margin: 0;
   color: #5c6c63;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.5;
 }
 
 .price-grid {
@@ -1063,7 +1071,7 @@ select:focus {
 
 .form-hint {
   display: block;
-  margin-top: -4px;
+  margin-top: 0;
   color: #8d9991;
   font-size: 9.5px;
   font-weight: 500;

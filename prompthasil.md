@@ -635,3 +635,165 @@ Kriteria yang terpenuhi:
 - Tidak ada commit atau push otomatis.
 
 Yang belum dapat diklaim: pengujian pada perangkat fisik, keyboard virtual, notch, dan seluruh variasi browser di luar Chromium/WebKit.
+
+# FIX MOBILE MODAL — LABEL VARIAN DAN HARGA MINUMAN
+
+## 1. Audit Komponen Modal
+
+Pemeriksaan dilakukan pada markup dan CSS aktual, bukan berdasarkan asumsi:
+
+- `index.html` baris 98–124: `#beverage-fields` berisi `.form-subtitle`, `.variant-grid` dengan empat `.variant-row`, dan `.form-hint`.
+- `index.html` baris 120–124: `#food-fields` berisi label harga dan hint, dengan atribut `hidden` saat tidak dipakai.
+- `styles.css`: aturan modal, `.form-subtitle`, `.price-grid`, `.variant-grid`, `.variant-row`, `.form-hint`, serta media query 480px, 380px, dan landscape.
+
+Struktur HTML sudah benar: label, grid varian, dan hint berada dalam alur dokumen sebagai elemen bersaudara. Tidak ada `position: absolute` pada komponen varian dan tidak ada `overflow: hidden` yang memotong label.
+
+**Penyebab utama ditemukan di CSS:** `.form-subtitle` memakai `margin: 4px 0 -7px`. Margin bawah negatif 7px menarik `.variant-grid` ke atas sehingga kartu varian pertama menimpa label.
+
+Pengukuran baseline pada viewport POCO F3 (393×873):
+
+- Tinggi label: 14,5px.
+- `margin-bottom`: -7px.
+- Posisi bawah label: 384,234px.
+- Posisi atas kartu pertama: 377,234px.
+- **Overlap aktual: 7px.**
+
+Overlap 7px yang sama terukur pada seluruh 10 viewport baseline yang diuji, baik Add Menu maupun Edit Menu. Selain itu, `.form-hint` memakai `margin-top: -4px` sehingga berpotensi menimpa kartu terakhir dengan pola penyebab yang sama.
+
+## 2. Perbaikan yang Dilakukan
+
+Perbaikan dilakukan pada sumber masalah, bukan dengan menambah margin secara sembarangan:
+
+```css
+#beverage-fields:not([hidden]),
+#food-fields:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.form-subtitle {
+  margin: 0;
+  color: #5c6c63;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 0;
+  /* ... */
+}
+```
+
+Alasan perbaikan:
+
+- Jarak antar-elemen di dalam kelompok varian sekarang diatur oleh `gap: 10px`, bukan margin negatif.
+- `:not([hidden])` menjaga agar atribut `hidden` tetap berfungsi saat kategori Food atau minuman disembunyikan.
+- `margin: 0` menghilangkan tarikan negatif yang menyebabkan tumpang tindih.
+- `line-height: 1.5` memberi tinggi baris yang konsisten untuk label.
+- Tidak menggunakan `position: absolute`.
+- Tidak menggunakan `overflow: hidden` untuk menyembunyikan gejala.
+- Tinggi container mengikuti isi secara alami.
+- Perubahan hanya menyentuh CSS; struktur HTML, JavaScript, data menu, LocalStorage, transaksi, dan Excel tidak diubah.
+
+## 3. Hasil Pengukuran Setelah Perbaikan
+
+| Pemeriksaan | Sebelum | Sesudah |
+|---|---:|---:|
+| Overlap label dengan kartu pertama | 7px | **0px** |
+| Jarak label ke kartu pertama | -7px (menimpa) | **10px** |
+| Jarak kartu terakhir ke hint | -4px (berpotensi menimpa) | **10px** |
+| Overlap antar-kartu varian | 0px | **0px** |
+| Horizontal overflow dialog | 0px | **0px** |
+| Horizontal overflow halaman | 0px | **0px** |
+| Label terpotong (`scrollWidth > clientWidth`) | Tidak diukur pada baseline | **Tidak terpotong** |
+| Label tertutup elemen lain (hit test) | Overlap 7px dengan kartu pertama | **Tidak** |
+| Input harga keluar container | Tidak | **Tidak** |
+| Tombol Batal/Simpan terjangkau | Ya | **Ya, termasuk setelah scroll** |
+
+Pada 320×700, modal memang memerlukan scroll vertikal karena kontennya lebih tinggi dari layar. Setelah `scrollTop` diarahkan ke bawah, tombol Batal dan Simpan Menu berada di dalam area dialog dan tetap dapat diakses. Tidak ada horizontal overflow.
+
+Kategori Food juga diverifikasi: saat kategori Food dipilih pada Add Menu maupun Edit Menu, kelompok varian minuman tersembunyi, label “Harga makanan” tampil di atas input, hanya ada satu input harga, dan input tersebut tetap berada di dalam dialog.
+
+## 4. Pengujian
+
+Pengujian dijalankan pada **Chromium 159** dan **WebKit 27.2** menggunakan Playwright 1.65.2.
+
+Viewport portrait/desktop yang diuji:
+
+- 320×700
+- 360×800
+- 375×812
+- 390×844
+- 393×873 (setara POCO F3)
+- 412×915
+- 430×932
+- 768×1024
+- 1024×768
+- 1366×768
+
+Viewport landscape tambahan:
+
+- 568×320
+- 640×360
+- 667×375
+- 844×390
+- 873×393
+- 915×412
+- 932×430
+- 1024×600
+
+Setiap viewport menguji empat kondisi modal:
+
+1. Tambah Menu dengan kategori minuman.
+2. Tambah Menu setelah kategori diubah ke Food.
+3. Edit Menu minuman dengan empat varian.
+4. Edit Menu Food.
+
+Total: 18 viewport × 2 browser = **36 kasus lingkungan**, dengan 4 kondisi modal per kasus = **144 pemeriksaan kondisi modal**. Hasil ringkas: **38/38 kelompok pemeriksaan LULUS** (36 kasus lingkungan + 2 pemeriksaan LocalStorage), **0 gagal**, **0 error JavaScript**.
+
+Pemeriksaan pada setiap kondisi mencakup:
+
+- Teks “Varian dan harga minuman” atau “Harga makanan” tampil penuh.
+- Label tidak menimpa kartu pertama.
+- Jarak label ke kartu minimal 8px; hasil aktual 10px.
+- Empat kartu varian tampil dan tidak saling menumpuk.
+- Input harga berada di dalam kartu dan dialog.
+- Tidak ada horizontal overflow halaman maupun dialog.
+- Label tidak terpotong dan tidak tertutup elemen lain.
+- Tombol Batal dan Simpan Menu dapat dijangkau setelah scroll.
+- Food menyembunyikan varian minuman dan hanya menampilkan satu input harga.
+
+Pengujian regresi fungsional juga dijalankan: 7/7 kelompok lulus untuk tambah menu, edit menu, edit harga Food dan varian, transaksi minuman saja, transaksi makanan saja, harga historis, Excel, dan riwayat. Membuka lalu menutup form tidak mengubah isi LocalStorage.
+
+## 5. File yang Dimodifikasi
+
+| File | Perubahan |
+|---|---|
+| `styles.css` | Menambahkan grid spacing untuk `#beverage-fields`/`#food-fields`, menghapus margin negatif `.form-subtitle`, menetapkan `line-height`, dan menghapus margin negatif `.form-hint`. Total 10 baris ditambah dan 2 baris diubah. |
+| `prompthasil.md` | Bagian laporan ini ditambahkan. |
+
+File berikut **tidak diubah** pada pekerjaan ini:
+
+- `index.html`
+- `app.js`
+- `README.md`
+- Struktur data menu, LocalStorage, transaksi, dan export Excel.
+
+## 6. Status Akhir
+
+**SELESAI untuk implementasi dan validasi otomatis.**
+
+- Label “Varian dan harga minuman” terlihat penuh dan berada di atas seluruh kartu varian.
+- Tidak ada elemen yang saling bertumpuk.
+- Jarak label, kartu, dan hint konsisten 10px.
+- Tinggi container mengikuti isi.
+- Tidak ada `position: absolute` baru atau `overflow: hidden` yang memotong konten.
+- Modal dapat di-scroll dan tombol aksi tetap dapat diakses.
+- Food tetap tampil benar.
+- Add Menu, Edit Menu, transaksi, LocalStorage, dan Excel tetap berfungsi.
+- Tidak ada commit atau push otomatis.
+
+Yang belum dapat diklaim: pengujian pada perangkat fisik POCO F3. Pengujian dilakukan pada viewport CSS 393×873 yang setara, di Chromium dan WebKit.
