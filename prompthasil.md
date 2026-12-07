@@ -339,3 +339,299 @@ Kriteria yang terpenuhi:
 - Dokumentasi ini dibuat di `prompthasil.md` dan disalin ke `prompt.md`.
 
 Yang belum dapat diklaim: kompatibilitas penuh pada perangkat fisik dan perilaku keyboard/notch nyata, karena belum diuji secara fisik.
+
+# MENU VARIANT CUSTOMIZATION & FOOD CATEGORY IMPLEMENTATION
+
+## 1. Waktu, Lingkungan, dan Ruang Lingkup
+
+- Tanggal: 8 Desember 2026 (UTC+8)
+- Lokasi proyek: `C:\laragon\www\studio-tea-pos`
+- Repository: `justChandra27/studio-tea-pos`
+- Lingkungan uji: Windows, Node.js v26.13.0, Playwright 1.65.2
+- Browser uji: Chromium 159 dan WebKit 27.2 (mesin Safari)
+- Metode: browser automation, pemeriksaan LocalStorage, pemeriksaan struktur data, pembuatan sheet Excel di browser, dan unduhan file `.xlsx` nyata.
+
+Pekerjaan ini menambahkan empat varian minuman yang independen (M/L × ICE/HOT), kategori Food dengan satu harga, serta menjaga kompatibilitas menu, transaksi, riwayat, dan dataset lama. Tidak ada commit atau push yang dilakukan.
+
+## 2. Struktur Kode Sebelum Perubahan
+
+Sebelum perubahan, `app.js` hanya 71 baris dan seluruh alurnya memakai satu model harga per ukuran:
+
+```js
+{
+  id, name, category,
+  prices: { M: 10000, L: 13000 },
+  ice: true,
+  hot: true
+}
+```
+
+Implikasi model lama:
+
+- Harga hanya dimiliki oleh ukuran M dan L. ICE dan HOT bukan varian berharga; keduanya hanya pilihan penyajian.
+- Kombinasi `M-ICE`, `M-HOT`, `L-ICE`, dan `L-HOT` tidak dapat memiliki harga berbeda.
+- Form menu memakai grid harga M/L statis dan checklist ICE/HOT terpisah.
+- Dialog kasir memakai dua dropdown, yaitu ukuran dan suhu, lalu mengambil harga dari `prices[ukuran]`.
+- Kategori hanya Tea, Coffee, Milk, dan Mocktail. Tidak ada Food.
+- Item transaksi lama berbentuk `{ menuId, name, category, size, temp, price, qty }` tanpa `subtotal`.
+- Riwayat menampilkan varian dengan asumsi `size` dan `temp` selalu ada.
+- Export Excel sudah memakai satu baris per item dan mempertahankan `ID Transaksi`, tetapi kolom kuantitas masih bernama `Qty`.
+- LocalStorage memakai key `studioTeaTemporaryPOS_v1`.
+
+File terkait sebelum perubahan:
+
+- `index.html` 114 baris, form menu masih statis.
+- `styles.css` 1.438 baris, sudah berisi stylesheet responsive lengkap.
+- `app.js` 71 baris, ditulis sangat padat.
+- `README.md` 33 baris, masih menjelaskan harga per size M/L.
+
+## 3. Perubahan Struktur Form
+
+Form Tambah/Edit Menu sekarang dinamis berdasarkan kategori:
+
+- `#beverage-fields` tampil untuk Tea, Coffee, Milk, dan Mocktail.
+- `#food-fields` tampil untuk Food.
+- Empat baris varian minuman memakai ID yang eksplisit:
+  - `has-m-ice` / `price-m-ice`
+  - `has-m-hot` / `price-m-hot`
+  - `has-l-ice` / `price-l-ice`
+  - `has-l-hot` / `price-l-hot`
+- Food hanya memiliki satu input, yaitu `#price-food`.
+
+Perilaku form:
+
+- Mengganti kategori hanya menampilkan/menyembunyikan kelompok field. Nilai yang sudah diketik tidak dihapus, sehingga pengguna dapat berpindah kategori lalu kembali tanpa kehilangan isian.
+- Edit Menu memulihkan status checkbox dan harga tersimpan, termasuk harga varian yang sedang tidak dicentang.
+- Menghapus centang tidak mengosongkan harga. Harga tetap disimpan dan muncul lagi saat Edit.
+- Validasi sebelum menyimpan:
+  - Minuman wajib memiliki minimal satu varian aktif.
+  - Setiap varian aktif wajib memiliki harga lebih dari 0.
+  - Food wajib memiliki satu harga lebih dari 0.
+  - Menu Food tidak menyimpan objek `variants`, `prices`, `ice`, atau `hot`.
+- Input harga tetap memakai langkah Rp500, tetapi atribut HTML diubah dari `min="1" step="500"` menjadi `min="0" step="500"`. Nilai seperti 10.000 sebelumnya ditolak browser karena tidak sesuai basis step 1; validasi harga positif sekarang dilakukan di JavaScript.
+
+## 4. Sistem Varian Minuman
+
+Model menu minuman baru:
+
+```js
+{
+  id: "MNU-...",
+  name: "Thai Tea",
+  category: "Milk",
+  type: "beverage",
+  variants: {
+    "M-ICE": { active: true,  price: 10000 },
+    "M-HOT": { active: true,  price: 11000 },
+    "L-ICE": { active: true,  price: 13000 },
+    "L-HOT": { active: false, price: 14000 }
+  }
+}
+```
+
+Aturan yang diterapkan:
+
+- Setiap kombinasi memiliki `active` dan `price` sendiri.
+- Jumlah varian aktif boleh 1, 2, 3, atau 4.
+- Varian nonaktif tetap menyimpan harga, tetapi tidak ditampilkan di kasir.
+- Harga varian aktif harus lebih dari 0.
+- Varian dengan kombinasi sama digabung menjadi satu baris keranjang dengan kuantitas bertambah. Varian berbeda tetap menjadi baris terpisah.
+- Kasir memilih varian melalui daftar radio-card yang hanya berisi varian aktif. Harga pada dialog berubah sesuai pilihan.
+- Daftar menu di Manajemen Menu menampilkan ringkasan varian aktif dan harganya.
+- Kartu menu di kasir menampilkan hanya varian aktif beserta harga masing-masing.
+
+## 5. Penambahan Kategori Food
+
+Menu Food memakai model:
+
+```js
+{
+  id: "MNU-...",
+  name: "Croissant",
+  category: "Food",
+  type: "food",
+  price: 12000
+}
+```
+
+Ketentuan yang diterapkan:
+
+- Hanya ada satu input harga.
+- Tidak ada pilihan ukuran M/L.
+- Tidak ada pilihan suhu ICE/HOT.
+- Tidak ada varian yang dibuat otomatis.
+- Form Edit Food hanya menampilkan field harga makanan.
+- Mengubah menu minuman menjadi Food akan menyimpan objek Food baru tanpa membawa varian minuman.
+- Di kasir, klik kartu Food langsung menambahkan item ke keranjang tanpa dialog varian.
+- Item Food di keranjang dan transaksi memakai `size: ""` dan `temp: ""`.
+
+## 6. Perubahan Halaman Kasir
+
+- Tab kategori sekarang: Semua, Tea, Coffee, Milk, Mocktail, Food.
+- Kartu minuman menampilkan kombinasi aktif, misalnya `M — ICE · Rp10.000`.
+- Varian nonaktif tidak pernah muncul di kartu maupun dialog kasir.
+- Kartu Food menampilkan satu harga dan langsung masuk keranjang saat diklik.
+- Keranjang minuman menampilkan `size · suhu · harga`; keranjang Food menampilkan label `Makanan`.
+- Perhitungan total, kuantitas, hapus item, kosongkan keranjang, Cash/QRIS, dan tombol simpan tetap memakai alur lama.
+- ID transaksi tetap memakai format `TRX-YYYYMMDD-NNNN`.
+- Riwayat sekarang aman terhadap item tanpa ukuran/suhu: Food tampil sebagai nama item saja, tanpa tanda kurung kosong.
+
+## 7. Perubahan Struktur Penyimpanan
+
+Key LocalStorage tetap:
+
+```text
+studioTeaTemporaryPOS_v1
+```
+
+Struktur baru:
+
+- Menu minuman: `type: "beverage"` + `variants` berisi empat kombinasi.
+- Menu Food: `type: "food"` + satu `price`.
+- Transaksi baru: item mendapat `type` dan `subtotal`.
+- Transaksi lama tidak diubah dan tidak ditambahkan `subtotal` secara paksa.
+
+Migrasi di `loadState()`:
+
+- Menu lama dengan `prices.M`, `prices.L`, `ice`, dan `hot` dipetakan menjadi empat varian:
+  - `M-ICE` aktif jika harga M ada dan `ice` aktif.
+  - `M-HOT` aktif jika harga M ada dan `hot` aktif.
+  - `L-ICE` aktif jika harga L ada dan `ice` aktif.
+  - `L-HOT` aktif jika harga L ada dan `hot` aktif.
+- Harga M/L lama disalin ke kombinasi yang sesuai.
+- Field lama tetap dipertahankan melalui object spread agar tidak ada informasi yang hilang.
+- Jika hasil normalisasi berbeda, state menu yang sudah dimigrasikan ditulis kembali ke LocalStorage. Transaksi tidak disentuh.
+- LocalStorage tidak pernah direset atau dihapus oleh aplikasi.
+
+## 8. Kompatibilitas Transaksi Lama
+
+Diuji dengan data lama yang disisipkan langsung ke LocalStorage:
+
+- Menu lama `Legacy Tea` dengan `prices: { M: 10000, L: 13000 }`, `ice: true`, `hot: false`.
+- Transaksi lama `TRX-20250101-0001`, total Rp20.000, item `Legacy Tea`, M/ICE, harga Rp10.000, qty 2, tanpa `subtotal`.
+
+Hasil:
+
+- Transaksi lama tetap ada dengan ID, tanggal, metode pembayaran, total, harga item, dan qty yang sama.
+- Item lama tidak dimutasi dan tetap tanpa `subtotal`.
+- Menu lama berhasil bermigrasi menjadi varian `M-ICE` dan `L-ICE` yang aktif; HOT menjadi nonaktif.
+- Kasir hanya menampilkan varian hasil migrasi yang aktif.
+- Transaksi baru tetap dapat dibuat setelah migrasi, dan transaksi lama tidak berubah.
+- Harga historis tetap dipakai saat export, bukan harga menu terbaru.
+- Menu yang sudah dipakai transaksi tetap tidak dapat dihapus.
+
+## 9. Kompatibilitas Excel
+
+Kolom `Detail Penjualan` yang dihasilkan:
+
+1. `Tanggal`
+2. `Waktu` (dipertahankan dari dataset lama)
+3. `ID Transaksi`
+4. `Nama Menu`
+5. `Kategori`
+6. `Size`
+7. `Suhu`
+8. `Harga`
+9. `Quantity`
+10. `Subtotal`
+11. `Metode Pembayaran`
+
+Ketentuan:
+
+- Satu baris untuk setiap item pesanan.
+- Semua item dalam satu transaksi memakai `ID Transaksi` yang sama.
+- Food: `Kategori = Food`, `Size = kosong`, `Suhu = kosong`.
+- Minuman: `Size = M/L`, `Suhu = ICE/HOT`, sesuai varian yang dipilih.
+- `Quantity` berasal dari `qty` item. Nama kolom mengikuti permintaan tugas.
+- `Subtotal` memakai nilai tersimpan jika ada. Untuk item lama tanpa `subtotal`, nilainya dihitung sebagai `harga × quantity` saat export, tanpa mengubah data transaksi lama.
+- Sheet `Ringkasan Transaksi` tetap tersedia.
+- File Excel nyata berhasil dibuat dengan nama `Dataset_Studio_Tea_2026-12-08.xlsx`, ukuran 18.509 byte, signature ZIP `PK`, dan toast “File Excel berhasil dibuat”.
+
+## 10. Hasil Seluruh Pengujian
+
+Pengujian otomatis dijalankan dalam 26 kelompok uji: 15 kelompok Chromium utama, 7 kelompok Chromium tambahan, 3 kelompok WebKit, dan 1 pengujian unduhan Excel nyata.
+
+| No | Skenario | Hasil |
+|---|---|---|
+| 1 | Ganti kategori bolak-balik tanpa kehilangan nama, checkbox, harga minuman, atau harga Food | LULUS |
+| 2 | Tambah menu dengan 1, 2, 3, dan 4 varian aktif sekaligus | LULUS |
+| 3 | Edit memulihkan semua checkbox dan harga, termasuk harga varian nonaktif | LULUS |
+| 4 | Nonaktifkan varian: harga tersimpan tetap ada dan muncul lagi saat Edit | LULUS |
+| 5 | Validasi minimal satu varian aktif dan harga varian aktif > 0 | LULUS |
+| 6 | Validasi Food: harga wajib > 0 dan menu tidak tersimpan jika harga 0 | LULUS |
+| 7 | Kasir hanya menampilkan varian aktif; jumlah opsi dialog sesuai varian aktif | LULUS |
+| 8 | Food langsung masuk keranjang tanpa dialog varian, tanpa Size/Suhu | LULUS |
+| 9 | Transaksi campuran QRIS: 5 item, total Rp73.000 | LULUS |
+| 10 | Transaksi Cash: Food qty 2 + minuman, total Rp39.000 | LULUS |
+| 11 | Dashboard: omzet Rp112.000, Cash Rp39.000, QRIS Rp73.000 | LULUS |
+| 12 | Riwayat menampilkan minuman `(L/HOT)` dan Food tanpa tanda kurung kosong | LULUS |
+| 13 | Excel: seluruh kolom wajib ada, 7 baris item, ID konsisten, Food blank Size/Suhu | LULUS |
+| 14 | Migrasi menu lama dan transaksi lama tanpa kehilangan data | LULUS |
+| 15 | Kasir dan Excel memakai data lama dengan harga historis yang benar | LULUS |
+| 16 | Transaksi baru tetap berjalan setelah migrasi; transaksi lama tidak berubah | LULUS |
+| 17 | Transaksi minuman saja | LULUS |
+| 18 | Transaksi makanan saja | LULUS |
+| 19 | Edit harga Food dan harga varian minuman | LULUS |
+| 20 | Transaksi baru memakai harga terbaru; transaksi lama tetap memakai harga lama | LULUS |
+| 21 | Excel menampilkan harga historis lama dan harga baru secara terpisah | LULUS |
+| 22 | Riwayat lengkap untuk seluruh transaksi tambahan | LULUS |
+| 23 | WebKit: simpan menu minuman dengan dua varian aktif | LULUS |
+| 24 | WebKit: transaksi Food + minuman, total Rp20.000 | LULUS |
+| 25 | WebKit: data Excel dan dialog varian pada 320px | LULUS |
+| 26 | Unduhan file `.xlsx` nyata | LULUS |
+
+Pengujian responsive:
+
+- 6 lebar × 5 halaman = 30 kombinasi halaman-viewport:
+  - 320×700, 360×800, 390×844, 430×932, 768×1024, 1366×768.
+- Halaman yang diuji: Dashboard, Transaksi, Manajemen Menu, Riwayat, Data Penjualan.
+- Seluruh 30 kombinasi LULUS tanpa horizontal overflow level halaman.
+- Form menu pada 320px: tidak ada overflow dialog dan tidak ada field di luar batas dialog.
+- Dialog varian pada 320px: tidak ada overflow horizontal.
+- Tidak ada error JavaScript yang tertangkap pada Chromium maupun WebKit.
+
+## 11. File yang Dimodifikasi
+
+| File | Perubahan |
+|---|---|
+| `app.js` | Ditulis ulang dari 71 baris menjadi 615 baris: migrasi menu, form dinamis, validasi varian/Food, kasir varian aktif, Food langsung ke keranjang, keranjang/riwayat null-safe, dan export Excel baru. |
+| `index.html` | Dari 114 menjadi 137 baris: opsi Food, empat baris varian minuman, field harga Food, dialog varian berbasis daftar opsi, dan perbaikan atribut `step` harga. |
+| `styles.css` | Dari 1.438 menjadi 1.569 baris: komponen `variant-grid`, `variant-row`, `variant-check`, `variant-options`, `variant-option`, `type-badge`, `form-hint`, serta penyesuaian 480px dan 380px. |
+| `README.md` | Fitur menu dan kolom Excel diperbarui agar sesuai model baru. |
+| `prompthasil.md` | Bagian laporan ini ditambahkan. |
+
+`prompt.md` dan status `styles1.css` di working tree adalah perubahan yang sudah ada sebelum pekerjaan ini dan tidak diubah oleh implementasi.
+
+## 12. Kendala yang Ditemukan
+
+1. **`app.js` lama sangat padat (71 baris).** Patching sebagian berisiko meninggalkan asumsi `prices.M/L`; implementasi ditulis ulang agar alurnya konsisten.
+2. **Ketidakcocokan atribut HTML `step`.** `min="1" step="500"` membuat harga kelipatan 500 seperti 10.000 dianggap tidak valid oleh validasi native browser sehingga form tidak pernah tersubmit. Diperbaiki menjadi `min="0" step="500"`, lalu validasi > 0 dilakukan di JavaScript. Masalah ini ditemukan melalui pengujian, bukan diasumsikan.
+3. **Selector CSS lama mengenai input radio.** `.modal input:not([type=checkbox])` memberi lebar 100% dan padding kepada radio varian, sehingga dialog meluber 55px pada 320px. Selector diperbaiki menjadi `:not([type=checkbox]):not([type=radio])`.
+4. **Perbedaan model data lama dan baru.** Diperlukan normalisasi saat load dan penulisan kembali menu yang sudah dimigrasikan. Transaksi sengaja tidak dinormalisasi agar harga historis tidak berubah.
+5. **SheetJS berasal dari CDN.** Export memerlukan koneksi internet. Pada pengujian, CDN tersedia dan file nyata berhasil dibuat.
+6. **Pengujian fisik belum dilakukan.** Semua hasil berasal dari browser automation pada ukuran CSS viewport yang sama dengan perangkat target. Keyboard virtual, notch, dan perilaku address bar Safari pada perangkat fisik belum diuji.
+7. **Tampilan visual diperiksa melalui metrik layout dan screenshot otomatis.** Tidak ada klaim bahwa setiap detail estetika telah diperiksa secara manual pada perangkat fisik.
+
+## 13. Status Akhir
+
+**SELESAI untuk implementasi dan validasi otomatis.**
+
+Kriteria yang terpenuhi:
+
+- Minuman memiliki empat kombinasi varian independen: M-ICE, M-HOT, L-ICE, L-HOT.
+- Setiap kombinasi memiliki harga sendiri dan dapat diaktifkan/nonaktifkan secara terpisah.
+- Jumlah varian aktif 1–4 didukung; minimal satu wajib aktif.
+- Harga varian nonaktif tidak hilang.
+- Food hanya memiliki satu harga, tanpa ukuran, suhu, atau varian otomatis.
+- Kasir hanya menampilkan varian aktif.
+- Food langsung ditambahkan ke keranjang tanpa dialog varian.
+- Transaksi makanan, minuman, dan campuran berjalan dengan Cash maupun QRIS.
+- Riwayat transaksi lama tetap aman dan tampil benar.
+- Migrasi LocalStorage berjalan tanpa reset dan tanpa menghapus transaksi.
+- Harga historis pada transaksi lama tidak berubah.
+- Export Excel tetap berjalan, memakai satu baris per item, kolom wajib lengkap, ID transaksi konsisten, dan Size/Suhu Food kosong.
+- Layout responsive diuji pada 320–1366px; form dan dialog tetap muat pada 320px.
+- Tidak ada error JavaScript pada pengujian Chromium dan WebKit.
+- Tidak ada commit atau push otomatis.
+
+Yang belum dapat diklaim: pengujian pada perangkat fisik, keyboard virtual, notch, dan seluruh variasi browser di luar Chromium/WebKit.

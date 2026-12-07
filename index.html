@@ -66,7 +66,7 @@
       </section>
 
       <section class="page" id="page-menus">
-        <div class="section-toolbar"><div><h3>Daftar menu Studio Tea</h3><p>Atur nama, kategori, harga, ukuran, dan jenis penyajian.</p></div><button class="primary-btn" id="add-menu">＋ Tambah Menu</button></div>
+        <div class="section-toolbar"><div><h3>Daftar menu Studio Tea</h3><p>Atur nama, kategori, varian minuman, dan harga makanan.</p></div><button class="primary-btn" id="add-menu">＋ Tambah Menu</button></div>
         <div class="panel"><div class="table-wrap" id="menu-table"></div></div>
       </section>
 
@@ -94,18 +94,41 @@
       <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button type="button" class="icon-btn" data-close="menu-dialog">×</button></div>
       <input type="hidden" id="menu-id">
       <label>Nama menu<input id="menu-name" required maxlength="70" placeholder="Contoh: Lemon Tea"></label>
-      <label>Kategori<select id="menu-category" required><option value="Tea">Tea</option><option value="Coffee">Coffee</option><option value="Milk">Milk</option><option value="Mocktail">Mocktail</option></select></label>
-      <div class="form-subtitle">Harga per ukuran</div>
-      <div class="price-grid"><label><span><input type="checkbox" id="has-m" checked> Size M (Medium)</span><input type="number" id="price-m" min="0" step="500" placeholder="Harga M"></label><label><span><input type="checkbox" id="has-l" checked> Size L (Large)</span><input type="number" id="price-l" min="0" step="500" placeholder="Harga L"></label></div>
-      <div class="form-subtitle">Jenis penyajian</div>
-      <div class="check-row"><label><input type="checkbox" id="serve-ice" checked> ICE</label><label><input type="checkbox" id="serve-hot" checked> HOT</label></div>
+      <label>Kategori<select id="menu-category" required><option value="Tea">Tea (Minuman)</option><option value="Coffee">Coffee (Minuman)</option><option value="Milk">Milk (Minuman)</option><option value="Mocktail">Mocktail (Minuman)</option><option value="Food">Food (Makanan)</option></select></label>
+      <div id="beverage-fields">
+        <div class="form-subtitle">Varian dan harga minuman</div>
+        <div class="variant-grid">
+          <div class="variant-row" data-variant-row="M-ICE">
+            <label class="variant-check"><input type="checkbox" id="has-m-ice"> <span>M — ICE</span></label>
+            <input type="number" id="price-m-ice" min="0" step="500" placeholder="Harga" aria-label="Harga M ICE">
+          </div>
+          <div class="variant-row" data-variant-row="M-HOT">
+            <label class="variant-check"><input type="checkbox" id="has-m-hot"> <span>M — HOT</span></label>
+            <input type="number" id="price-m-hot" min="0" step="500" placeholder="Harga" aria-label="Harga M HOT">
+          </div>
+          <div class="variant-row" data-variant-row="L-ICE">
+            <label class="variant-check"><input type="checkbox" id="has-l-ice"> <span>L — ICE</span></label>
+            <input type="number" id="price-l-ice" min="0" step="500" placeholder="Harga" aria-label="Harga L ICE">
+          </div>
+          <div class="variant-row" data-variant-row="L-HOT">
+            <label class="variant-check"><input type="checkbox" id="has-l-hot"> <span>L — HOT</span></label>
+            <input type="number" id="price-l-hot" min="0" step="500" placeholder="Harga" aria-label="Harga L HOT">
+          </div>
+        </div>
+        <small class="form-hint">Centang varian yang tersedia. Harga varian yang tidak dicentang tetap tersimpan.</small>
+      </div>
+      <div id="food-fields" hidden>
+        <div class="form-subtitle">Harga makanan</div>
+        <label>Harga jual<input type="number" id="price-food" min="0" step="500" placeholder="Contoh: 15000"></label>
+        <small class="form-hint">Menu Food tidak memiliki ukuran maupun suhu penyajian.</small>
+      </div>
       <div class="modal-actions"><button type="button" class="secondary-btn" data-close="menu-dialog">Batal</button><button class="primary-btn" type="submit">Simpan Menu</button></div>
     </form>
   </dialog>
 
   <dialog id="variant-dialog" class="modal small-modal">
     <form id="variant-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">PILIH VARIAN</p><h2 id="variant-title">Nama Menu</h2></div><button type="button" class="icon-btn" data-close="variant-dialog">×</button></div>
-      <input type="hidden" id="variant-menu-id"><label>Ukuran<select id="variant-size"></select></label><label>Suhu<select id="variant-temp"></select></label><div class="variant-price" id="variant-price">Rp0</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close="variant-dialog">Batal</button><button type="submit" class="primary-btn">Tambah ke Pesanan</button></div>
+      <input type="hidden" id="variant-menu-id"><div class="form-subtitle">Pilih varian tersedia</div><div id="variant-options" class="variant-options"></div><div class="variant-price" id="variant-price">Rp0</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close="variant-dialog">Batal</button><button type="submit" class="primary-btn">Tambah ke Pesanan</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast"></div>

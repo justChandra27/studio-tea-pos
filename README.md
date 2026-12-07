@@ -4,7 +4,8 @@ Website kasir sederhana untuk pencatatan transaksi Studio Tea dan pengumpulan da
 
 ## Fitur
 - Dashboard omzet, jumlah transaksi, kuantitas item, dan menu aktif.
-- Manajemen menu: kategori Tea/Coffee/Milk/Mocktail, harga per size M/L, pilihan HOT/ICE.
+- Manajemen menu minuman: kategori Tea/Coffee/Milk/Mocktail dengan empat varian independen (M/L × ICE/HOT) dan harga per varian.
+- Manajemen menu makanan: kategori Food dengan satu harga, tanpa ukuran maupun suhu penyajian.
 - Transaksi dengan banyak item dalam satu ID transaksi.
 - Pembayaran Cash dan QRIS.
 - Riwayat transaksi dengan filter tanggal dan pembatalan transaksi.
@@ -29,5 +30,6 @@ Buka `index.html` di browser modern. Untuk hasil paling stabil, jalankan melalui
 - Jangan hapus data situs/browser sebelum mengekspor data.
 - Ekspor Excel secara berkala dan simpan salinannya di tempat aman.
 - Excel memuat satu baris per item pesanan. Item dalam pesanan yang sama memiliki `ID Transaksi` yang sama, sesuai kebutuhan pembentukan transaksi Apriori.
+- Kolom Excel: Tanggal, Waktu, ID Transaksi, Nama Menu, Kategori, Size, Suhu, Harga, Quantity, Subtotal, dan Metode Pembayaran. Baris Food memiliki Size dan Suhu kosong.
 - Export Excel memakai library SheetJS dari CDN, sehingga perlu koneksi internet saat mengekspor.
 - Website ini belum terhubung ke Appwrite/FastAPI dan bukan pengganti aplikasi utama.
