@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173f35">
   <title>Studio Tea — Kasir Sementara</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261208">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -95,9 +95,9 @@
       <input type="hidden" id="menu-id">
       <label>Nama menu<input id="menu-name" required maxlength="70" placeholder="Contoh: Lemon Tea"></label>
       <label>Kategori<select id="menu-category" required><option value="Tea">Tea (Minuman)</option><option value="Coffee">Coffee (Minuman)</option><option value="Milk">Milk (Minuman)</option><option value="Mocktail">Mocktail (Minuman)</option><option value="Food">Food (Makanan)</option></select></label>
-      <div id="beverage-fields">
-        <div class="form-subtitle">Varian dan harga minuman</div>
-        <div class="variant-grid">
+      <div id="beverage-fields" class="variant-section">
+        <div class="variant-section-title">Varian dan harga minuman</div>
+        <div class="variant-list">
           <div class="variant-row" data-variant-row="M-ICE">
             <label class="variant-check"><input type="checkbox" id="has-m-ice"> <span>M — ICE</span></label>
             <input type="number" id="price-m-ice" min="0" step="500" placeholder="Harga" aria-label="Harga M ICE">
@@ -115,12 +115,12 @@
             <input type="number" id="price-l-hot" min="0" step="500" placeholder="Harga" aria-label="Harga L HOT">
           </div>
         </div>
-        <small class="form-hint">Centang varian yang tersedia. Harga varian yang tidak dicentang tetap tersimpan.</small>
+        <p class="variant-description">Centang varian yang tersedia. Harga varian yang tidak dicentang tetap tersimpan.</p>
       </div>
-      <div id="food-fields" hidden>
-        <div class="form-subtitle">Harga makanan</div>
+      <div id="food-fields" class="variant-section" hidden>
+        <div class="variant-section-title">Harga makanan</div>
         <label>Harga jual<input type="number" id="price-food" min="0" step="500" placeholder="Contoh: 15000"></label>
-        <small class="form-hint">Menu Food tidak memiliki ukuran maupun suhu penyajian.</small>
+        <p class="variant-description">Menu Food tidak memiliki ukuran maupun suhu penyajian.</p>
       </div>
       <div class="modal-actions"><button type="button" class="secondary-btn" data-close="menu-dialog">Batal</button><button class="primary-btn" type="submit">Simpan Menu</button></div>
     </form>
@@ -132,6 +132,6 @@
     </form>
   </dialog>
   <div id="toast" class="toast"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261208"></script>
 </body>
 </html>

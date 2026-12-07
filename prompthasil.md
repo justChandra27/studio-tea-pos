@@ -797,3 +797,255 @@ File berikut **tidak diubah** pada pekerjaan ini:
 - Tidak ada commit atau push otomatis.
 
 Yang belum dapat diklaim: pengujian pada perangkat fisik POCO F3. Pengujian dilakukan pada viewport CSS 393×873 yang setara, di Chromium dan WebKit.
+
+# DEEP FIX VARIANT LABEL OVERLAPPING
+
+## 1. Penyebab Utama Masalah
+
+Audit dilakukan pada HTML/CSS aktual, bukan asumsi. Penyebab layout yang membuat tulisan **“Varian dan harga minuman”** tertutup kartu **M — ICE** adalah margin bawah negatif pada judul:
+
+```css
+/* styles.css — versi lama */
+.form-subtitle {
+  margin: 4px 0 -7px;
+}
+```
+
+Margin bawah **-7px** menarik `.variant-grid` (kartu varian) ke atas, sehingga kartu pertama menimpa bagian bawah judul. `.form-hint` juga memakai `margin-top: -4px` dengan pola penyebab yang sama.
+
+Bukti reproduksi (bukan opini): aturan lama disuntikkan kembali saat runtime pada 6 viewport, dan overlap yang terukur **tepat 7px di semua viewport**, termasuk 393×873 (POCO F3) dan landscape.
+
+Temuan penting pada kondisi awal tugas:
+
+- `styles.css` di repo (commit `1333fbd`) **sudah** memakai `margin: 0` + `gap: 10px`, sehingga overlap terukur **0px**.
+- CSS yang ter-deploy di GitHub Pages juga sudah benar (dicek langsung dari `https://justchandra27.github.io/studio-tea-pos/styles.css`: `.form-subtitle { margin: 0; }` dan `#beverage-fields { display: grid; gap: 10px; }`).
+- Artinya tampilan lama di POCO F3 berasal dari **stylesheet lama yang masih aktif dari cache perangkat**, atau screenshot diambil sebelum deploy versi perbaikan.
+
+Karena akar layout-nya margin negatif dan pemicu di perangkat adalah CSS lama, perbaikan kali ini tidak sekadar menambah margin. Yang dilakukan:
+
+1. Struktur kelas diganti (`.variant-section-title`, `.variant-list`, `.variant-description`) sehingga aturan lama `.form-subtitle { margin-bottom: -7px }` **tidak lagi mengenai judul varian** walaupun stylesheet lama masih ter-cache.
+2. Stylesheet dan script diberi versi URL (`styles.css?v=20261208`, `app.js?v=20261208`) agar perangkat mengambil file baru, bukan cache lama.
+3. CSS diberi aturan defensif: `position: static`, tinggi otomatis, `max-height: none`, `overflow: visible`, tanpa margin negatif/transform.
+
+Hasil audit terhadap 10 kemungkinan penyebab:
+
+| # | Pemeriksaan | Temuan |
+|---|---|---|
+| 1 | Label `position: absolute`? | Tidak. Label `div` statis; sekarang eksplisit `position: static`. |
+| 2 | Kartu varian `position: absolute`? | Tidak. Kartu memakai grid normal. |
+| 3 | `margin-top` negatif? | Tidak pada `margin-top`; penyebabnya `margin-bottom: -7px` pada `.form-subtitle` dan `margin-top: -4px` pada `.form-hint`. |
+| 4 | `transform: translateY()`? | Tidak ada pada area varian. `translateY` hanya milik `.toast`, tidak terkait. |
+| 5 | Parent `height`/`max-height` tetap? | Tidak pada section. Hanya `<dialog>` yang punya `max-height` untuk scroll — bukan pemotong label. |
+| 6 | `overflow: hidden`? | Tidak ada pada area varian. Section eksplisit `overflow: visible`; dialog hanya `overflow-y: auto`. |
+| 7 | `line-height` label terlalu kecil? | Sebelumnya `normal` (±14,5px). Sekarang `1.6` → 16px, lebih lega. |
+| 8 | Margin collapsing? | Ya, pada layout lama (blok + margin negatif). Sekarang container grid, margin tidak collapse. |
+| 9 | Selector lain menimpa label? | Tidak ada aturan kedua untuk `.form-subtitle`; tidak ada override media query. |
+| 10 | Media query mobile mengubah posisi? | Tidak. Media query 480/380 hanya mengubah kolom/padding `.variant-row`; landscape hanya padding dan `max-height` dialog. Tidak ada `position`/`top`/`transform`. |
+
+Grid/flexbox juga diperiksa: tidak ada elemen yang di-overlap dengan sengaja, tidak ada `grid-area` bertumpuk, dan tidak ada `z-index` negatif.
+
+## 2. File dan Selector CSS yang Bermasalah
+
+| File | Selector | Masalah |
+|---|---|---|
+| `styles.css` | `.form-subtitle` | `margin: 4px 0 -7px` — penyebab utama kartu pertama menimpa judul. |
+| `styles.css` | `.form-hint` | `margin-top: -4px` — berpotensi menimpa kartu terakhir. |
+| `styles.css` | `#beverage-fields` / `#food-fields` | Sebelumnya container blok tanpa jarak eksplisit, sehingga margin negatif anak langsung menarik kartu ke atas. |
+
+## 3. Perubahan HTML
+
+`index.html` (bagian modal `#menu-dialog`):
+
+- `#beverage-fields` diberi class `variant-section`.
+- `.form-subtitle` → `.variant-section-title` untuk judul “Varian dan harga minuman”.
+- `.variant-grid` → `.variant-list` untuk daftar empat kartu varian.
+- `.form-hint` (`<small>`) → `.variant-description` (`<p>`) untuk keterangan.
+- `#food-fields` juga memakai `variant-section`, `variant-section-title`, dan `variant-description` agar konsisten.
+- `styles.css` dan `app.js` dimuat dengan query versi: `styles.css?v=20261208`, `app.js?v=20261208`.
+
+Struktur baru:
+
+```html
+<div id="beverage-fields" class="variant-section">
+  <div class="variant-section-title">Varian dan harga minuman</div>
+  <div class="variant-list">
+    <!-- 4 kartu: M-ICE, M-HOT, L-ICE, L-HOT -->
+  </div>
+  <p class="variant-description">Centang varian yang tersedia. ...</p>
+</div>
+```
+
+Yang **tidak berubah**: seluruh `id` (`#has-m-ice`, `#price-m-ice`, dst.), `data-variant-row`, checkbox, input harga, event handler, cara `app.js` menyembunyikan `#beverage-fields`/`#food-fields` lewat properti `hidden`, serta seluruh logika tambah/edit menu.
+
+## 4. Perubahan CSS
+
+```css
+#beverage-fields:not([hidden]),
+#food-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.variant-section-title,
+.form-subtitle {
+  display: block;
+  position: static;
+  margin: 0;
+  padding: 0;
+  color: #5c6c63;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow: visible;
+}
+
+.variant-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.variant-description {
+  display: block;
+  margin: 0;
+  color: #8d9991;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+```
+
+Alasan teknis:
+
+- Jarak judul → daftar varian → keterangan diatur `gap: 10px` pada container grid, bukan margin negatif.
+- `grid-template-columns: minmax(0, 1fr)` + `min-width: 0` mencegah overflow horizontal.
+- `height: auto`, `max-height: none`, `overflow: visible` memastikan container mengikuti isi dan tidak memotong judul.
+- `position: static` pada judul memastikan judul tidak keluar dari alur dokumen.
+- `line-height: 1.6` memberi tinggi baris 16px, sehingga teks tidak berdesakan.
+- Aturan lama `.form-subtitle` tetap dipertahankan hanya untuk dialog “Pilih varian” di halaman transaksi, tetapi margin negatifnya sudah dihapus.
+- Tidak ada `position: absolute` untuk label/daftar, tidak ada `transform`, tidak ada tinggi tetap.
+
+## 5. Hasil Pengujian 360px
+
+Emulasi perangkat: Chromium, `isMobile: true`, `hasTouch: true`, DPR 2,75, User-Agent Android/POCO F3.
+
+| Pemeriksaan | Tambah Menu | Edit Menu |
+|---|---:|---:|
+| Tinggi kotak judul | 16px | 16px |
+| Jarak judul → kartu M-ICE | 10px | 10px |
+| Overlap judul dengan kartu | **0px** | **0px** |
+| Jarak kartu L-HOT → keterangan | 10px | 10px |
+| Elemen yang menutupi judul | 0 | 0 |
+| Hit test 5 titik pada judul | 5/5 judul teratas | 5/5 judul teratas |
+| Overlap antar-kartu | 0px | 0px |
+| Jumlah kartu varian | 4 | 4 |
+| Overflow horizontal halaman/dialog | 0px / 0px | 0px / 0px |
+| Tombol Batal & Simpan terjangkau | Ya | Ya |
+
+Food: judul “Harga makanan” → input harga berjarak 31,5px (termasuk label “Harga jual”), hanya 1 input harga, tanpa overflow.
+
+## 6. Hasil Pengujian 393px (POCO F3)
+
+| Pemeriksaan | Tambah Menu | Edit Menu |
+|---|---:|---:|
+| Tinggi kotak judul | 16px | 16px |
+| Jarak judul → kartu M-ICE | 10px | 10px |
+| Overlap judul dengan kartu | **0px** | **0px** |
+| Jarak kartu L-HOT → keterangan | 10px | 10px |
+| Elemen yang menutupi judul | 0 | 0 |
+| Hit test 5 titik pada judul | 5/5 judul teratas | 5/5 judul teratas |
+| Overlap antar-kartu | 0px | 0px |
+| Overflow horizontal halaman/dialog | 0px / 0px | 0px / 0px |
+| Tombol Batal & Simpan terjangkau | Ya | Ya |
+
+Posisi aktual: judul `top 351,48px` – `bottom 367,48px`; kartu pertama `top 377,48px`. Selisih tepat 10px, tanpa satu piksel pun tumpang tindih.
+
+## 7. Hasil Pengujian 412px
+
+| Pemeriksaan | Tambah Menu | Edit Menu |
+|---|---:|---:|
+| Tinggi kotak judul | 16px | 16px |
+| Jarak judul → kartu M-ICE | 10px | 10px |
+| Overlap judul dengan kartu | **0px** | **0px** |
+| Jarak kartu L-HOT → keterangan | 10px | 10px |
+| Elemen yang menutupi judul | 0 | 0 |
+| Hit test 5 titik pada judul | 5/5 judul teratas | 5/5 judul teratas |
+| Overflow horizontal halaman/dialog | 0px / 0px | 0px / 0px |
+
+Landscape juga diuji pada 800×360, 873×393, dan 915×412: overlap **0px**, jarak **10px**, judul tidak terpotong, dan tombol aksi tetap terjangkau setelah dialog di-scroll.
+
+## 8. Screenshot Sebelum dan Sesudah
+
+Screenshot diambil otomatis lewat Playwright. Validasi utama tetap dilakukan dengan pengukuran DOM dan hit test, bukan hanya melihat gambar.
+
+Sebelum (aturan lama direproduksi pada runtime, overlap 7px):
+
+- `C:\Users\Serly\AppData\Local\Temp\opencode\pw-studio-tea\shots\deep-pre-360x800-portrait-add-oldcss-dialog.png`
+- `C:\Users\Serly\AppData\Local\Temp\opencode\pw-studio-tea\shots\deep-pre-393x873-poco-portrait-add-oldcss-dialog.png`
+- `C:\Users\Serly\AppData\Local\Temp\opencode\pw-studio-tea\shots\deep-pre-412x915-portrait-add-oldcss-dialog.png`
+
+Sesudah (kode final):
+
+- `...\shots\deep-post-360x800-portrait-add-dialog.png`
+- `...\shots\deep-post-393x873-poco-portrait-add-dialog.png`
+- `...\shots\deep-post-393x873-poco-portrait-edit-dialog.png`
+- `...\shots\deep-post-412x915-portrait-add-dialog.png`
+- `...\shots\deep-post-873x393-poco-landscape-add-dialog.png`
+- `...\shots\deep-post-393x873-poco-portrait-add-oldcss.png` tidak dibuat pada run final; yang ada adalah `deep-post-*` dan `deep-pre-*`.
+
+*(Folder screenshot berada di luar repo, pada folder harness Playwright, agar tidak menambah file biner ke repository.)*
+
+## 9. Status Pengujian Tambah Menu
+
+**LULUS.**
+
+- Judul “Varian dan harga minuman” tampil penuh di atas kartu M-ICE pada 360, 393, dan 412px, portrait maupun landscape.
+- `elementFromPoint` pada 5 titik di area judul selalu mengembalikan judul itu sendiri, bukan kartu.
+- Tidak ada elemen lain yang kotaknya beririsan dengan kotak judul.
+- Empat kartu M-ICE, M-HOT, L-ICE, L-HOT tampil utuh, tidak saling menumpuk, dan input harga tetap di dalam kartu.
+- Saat kategori diubah ke **Food**, `#beverage-fields` tersembunyi, `#food-fields` tampil, hanya ada satu input harga, dan judul “Harga makanan” tidak tertutup.
+- Tidak ada error JavaScript.
+
+## 10. Status Pengujian Edit Menu
+
+**LULUS.**
+
+- Modal Edit Menu diuji dengan menu minuman empat varian dan menu Food.
+- Judul, jarak, overlap, hit test, jumlah kartu, dan overflow memberikan hasil yang sama dengan Tambah Menu.
+- Nilai checkbox dan harga varian dari data menu tetap terisi benar; perubahan layout tidak mengubah perilaku edit.
+- Tidak ada error JavaScript.
+
+## Pengujian Tambahan
+
+- **Deep audit mobile:** 6 viewport (360×800, 393×873, 412×915, 800×360, 873×393, 915×412) × 4 kondisi modal (Tambah minuman, Tambah Food, Edit minuman, Edit Food) = 24 kondisi. Hasil: **0 kegagalan, 0 error**.
+- **Stress font besar:** judul diperbesar ke 22px (simulasi font scaling Android). Overlap tetap **0px**, jarak tetap **10px** — kartu terdorong ke bawah, tidak menimpa.
+- **Stress keyboard:** viewport 393×400 (tinggi menyusut seperti saat keyboard muncul). Overlap **0px**, tanpa overflow horizontal, tombol tetap terjangkau.
+- **Responsive regression:** 18 viewport × 2 browser (Chromium + WebKit) × 4 kondisi = 144 pemeriksaan modal; **38/38 kelompok LULUS**, 0 gagal, 0 error.
+- **Regresi fungsi:** 14/14 langkah `task2` LULUS (tambah/edit menu, validasi varian, transaksi, Food, Excel, migrasi data lama, responsive 320–1366).
+- **Regresi transaksi & Excel:** 7/7 LULUS (harga historis, transaksi baru memakai harga terbaru, export Excel, riwayat).
+- **Mode file lokal:** `index.html` dibuka langsung via `file://` tetap memuat CSS/JS dengan query versi, judul tetap `position: static`, gap 10px, tanpa error.
+
+## Status Akhir
+
+- Penyebab layout utama: `margin-bottom: -7px` pada `.form-subtitle` (dan `margin-top: -4px` pada `.form-hint`).
+- Perbaikan: struktur HTML dirapikan + CSS defensif + cache-busting `?v=20261208`.
+- Overlap judul dengan kartu: **7px (reproduksi aturan lama) → 0px**.
+- Jarak judul ke kartu pertama: **10px**; jarak kartu terakhir ke keterangan: **10px**.
+- Container mengikuti isi; tidak ada `position: absolute`, `transform`, tinggi tetap, atau `overflow: hidden` pada area varian.
+- Tambah Menu, Edit Menu, Food, checklist varian, harga, LocalStorage, transaksi, dan Excel tetap berfungsi.
+- Tidak ada commit atau push otomatis.
+
+Batasan yang harus disampaikan jujur:
+
+1. Perangkat fisik POCO F3 tidak tersedia untuk diuji langsung; pengujian memakai emulasi Chromium mobile (viewport 393×873, DPR 2,75, UA Android/POCO F3) dan WebKit.
+2. Karena CSS yang ter-deploy sudah benar, tampilan lama di HP paling mungkin berasal dari cache. Setelah perubahan ini di-deploy, **lakukan reload sekali** (atau “Clear cache / hard reload”) di POCO F3, lalu ambil screenshot baru.
+3. Perubahan ini belum di-commit/di-push. Query versi baru efektif setelah file di-deploy.

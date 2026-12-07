@@ -1,35 +1,36 @@
-# TASK: FIX MOBILE MODAL — LABEL VARIAN DAN HARGA MINUMAN
+# TASK: DEEP RESPONSIVE UI FIX — VARIANT SECTION LABEL OVERLAPPING
 
-Lakukan perbaikan tampilan pada modal Tambah Menu dan Edit Menu di Studio Tea POS.
+## 1. MASALAH YANG HARUS DIPERBAIKI
 
-## 1. MASALAH
+Berdasarkan screenshot terbaru dari perangkat POCO F3, ditemukan masalah yang masih terjadi pada modal Tambah Menu.
 
-Berdasarkan screenshot pada smartphone POCO F3, ditemukan masalah:
+Tulisan:
 
-Tulisan "Varian dan harga minuman" tertutup atau bertumpuk dengan kartu pilihan varian M-ICE, M-HOT, L-ICE, dan L-HOT.
+"Varian dan harga minuman"
 
-Akibatnya, label tersebut tidak terbaca dengan jelas.
+MASIH TERTUTUP oleh kartu varian pertama (M - ICE).
 
-## 2. PERBAIKAN YANG DIMINTA
+Perbaikan sebelumnya belum berhasil menyelesaikan masalah.
 
-Perbaiki layout bagian konfigurasi varian dan harga minuman.
+Jangan mengulangi perbaikan sebelumnya dengan sekadar menambahkan margin atau padding tanpa menemukan penyebab utamanya.
 
-Ketentuan:
+## 2. TARGET PERBAIKAN
 
-1. Tulisan "Varian dan harga minuman" harus terlihat sepenuhnya.
-2. Berikan jarak yang cukup antara label dan kartu varian pertama.
-3. Pastikan tidak ada elemen yang saling bertumpuk.
-4. Gunakan margin dan padding yang konsisten.
-5. Pastikan tinggi container menyesuaikan isi.
-6. Hindari penggunaan position absolute jika menyebabkan elemen saling menutupi.
-7. Periksa kemungkinan penggunaan overflow hidden yang memotong elemen.
-8. Pastikan seluruh kartu varian tetap terlihat dan dapat digunakan.
+Fokus pada bagian form:
 
-## 3. TAMPILAN YANG DIHARAPKAN
+- Nama Menu
+- Kategori
+- Label Varian dan Harga Minuman
+- Kartu M - ICE
+- Kartu M - HOT
+- Kartu L - ICE
+- Kartu L - HOT
 
-Susunan harus seperti berikut:
+Susunan yang wajib dihasilkan:
 
 VARIAN DAN HARGA MINUMAN
+
+(Jarak yang cukup)
 
 [ ] M - ICE                  [Harga]
 
@@ -39,64 +40,146 @@ VARIAN DAN HARGA MINUMAN
 
 [ ] L - HOT                  [Harga]
 
-Centang varian yang tersedia. Harga varian yang tidak dicentang tetap tersimpan.
+Tulisan label harus sepenuhnya terlihat dan tidak boleh bertumpuk dengan elemen di bawahnya.
 
-Label harus berada di atas seluruh kartu varian, bukan tertutup atau berada di belakang kartu.
+## 3. AUDIT PENYEBAB MASALAH
 
-## 4. RESPONSIVE DESIGN
+Periksa kode HTML dan CSS aktual yang mengatur bagian tersebut.
 
-Pastikan perbaikan bekerja pada:
+Investigasi secara khusus:
 
-- 320px
-- 360px
-- 375px
-- 390px
-- 393px
-- 412px
-- 430px
-- 768px
-- 1024px
-- 1366px
+1. Apakah label menggunakan position absolute?
+2. Apakah kartu varian menggunakan position absolute?
+3. Apakah terdapat margin-top negatif?
+4. Apakah terdapat transform: translateY()?
+5. Apakah parent menggunakan height atau max-height tetap?
+6. Apakah terdapat overflow: hidden?
+7. Apakah line-height label terlalu kecil?
+8. Apakah margin-bottom label mengalami margin collapsing?
+9. Apakah terdapat selector CSS lain yang menimpa styling label?
+10. Apakah media query mobile menyebabkan perubahan posisi elemen?
 
-Periksa juga orientasi portrait dan landscape.
+Periksa juga kemungkinan penggunaan grid atau flexbox yang menyebabkan elemen saling menutupi.
+
+Jangan membuat kesimpulan sebelum memeriksa implementasi aktual.
+
+## 4. PERBAIKAN STRUKTUR LAYOUT
+
+Jika diperlukan, rapikan struktur HTML menjadi:
+
+<div class="variant-section">
+
+    <label class="variant-section-title">
+        Varian dan harga minuman
+    </label>
+
+    <div class="variant-list">
+
+        <!-- M ICE -->
+        <!-- M HOT -->
+        <!-- L ICE -->
+        <!-- L HOT -->
+
+    </div>
+
+    <p class="variant-description">
+        Centang varian yang tersedia.
+        Harga varian yang tidak dicentang tetap tersimpan.
+    </p>
+
+</div>
+
+Struktur di atas merupakan referensi. Sesuaikan dengan kode aktual dan pertahankan seluruh event handler serta fungsi JavaScript yang sudah ada.
 
 Pastikan:
-- Label tidak terpotong.
-- Kartu varian tidak bertumpuk.
-- Input harga tidak keluar dari container.
-- Modal dapat di-scroll jika kontennya melebihi tinggi layar.
-- Tombol Batal dan Simpan Menu tetap dapat diakses.
-- Tidak ada horizontal overflow.
 
-## 5. BATASAN
+- Label menggunakan position: static atau relative.
+- Label memiliki display yang sesuai.
+- Label memiliki margin-bottom yang cukup.
+- Daftar varian berada setelah label dalam alur dokumen normal.
+- Tidak ada elemen yang saling menutupi.
+- Container menggunakan tinggi otomatis.
+- Jarak antar-elemen konsisten.
+
+Jangan menggunakan position absolute untuk mengatur posisi label dan daftar varian.
+
+## 5. PENGUJIAN KHUSUS POCO F3
+
+Lakukan pengujian dengan browser DevTools atau Playwright jika tersedia.
+
+Prioritaskan:
+
+- Viewport 360px.
+- Viewport 393px.
+- Viewport 412px.
+
+Uji juga:
+- Portrait.
+- Landscape.
+- Modal Tambah Menu.
+- Modal Edit Menu.
+
+Periksa apakah teks label terlihat sepenuhnya.
+
+Jika memungkinkan, ambil screenshot hasil pengujian.
+
+Jangan hanya menguji melalui inspeksi kode CSS.
+
+## 6. PERTAHANKAN FUNGSI APLIKASI
 
 Jangan mengubah:
-- Struktur data menu.
+
 - Sistem checklist varian.
-- Harga setiap varian.
+- Harga masing-masing varian.
+- Kategori minuman.
+- Kategori Food.
+- Sistem penyimpanan LocalStorage.
 - Fungsi tambah menu.
 - Fungsi edit menu.
-- LocalStorage.
-- Sistem transaksi.
+- Fungsi transaksi.
 - Export Excel.
 
-Fokus hanya pada perbaikan layout dan responsive CSS.
+Perbaikan hanya difokuskan pada struktur layout dan CSS yang menyebabkan label tertutup.
 
-## 6. PENGUJIAN DAN DOKUMENTASI
+## 7. DOKUMENTASI
 
-Setelah perbaikan:
+Catat hasil pekerjaan dalam prompthasil.md dengan bagian:
 
-1. Periksa CSS dan HTML aktual.
-2. Temukan penyebab utama tulisan tertutup.
-3. Perbaiki sumber masalah, bukan sekadar menambahkan margin secara sembarangan.
-4. Uji modal Tambah Menu.
-5. Uji modal Edit Menu.
-6. Pastikan kategori Food tetap tampil dengan benar.
-7. Uji beberapa ukuran viewport.
-8. Dokumentasikan file yang diubah dan hasil pengujian dalam prompthasil.md.
+# DEEP FIX VARIANT LABEL OVERLAPPING
 
-Jangan mengklaim berhasil apabila belum diuji secara aktual.
+Dokumentasikan:
 
-Jangan melakukan commit atau push otomatis.
+1. Penyebab utama masalah.
+2. File dan selector CSS yang bermasalah.
+3. Perubahan HTML jika diperlukan.
+4. Perubahan CSS.
+5. Hasil pengujian 360px.
+6. Hasil pengujian 393px.
+7. Hasil pengujian 412px.
+8. Screenshot sebelum dan sesudah jika tersedia.
+9. Status pengujian Tambah Menu.
+10. Status pengujian Edit Menu.
 
-Mulai dengan audit komponen modal dan lanjutkan sampai perbaikan selesai.
+Jangan mengklaim berhasil jika belum diuji.
+
+## 8. BATASAN GIT
+
+- Periksa git status terlebih dahulu.
+- Jangan menghapus perubahan pengguna.
+- Jangan melakukan git reset.
+- Jangan melakukan commit otomatis.
+- Jangan melakukan push otomatis.
+
+## 9. KRITERIA SELESAI
+
+Pekerjaan hanya dianggap selesai jika:
+
+1. Label Varian dan Harga Minuman terlihat sepenuhnya.
+2. Kartu M - ICE tidak menutupi label.
+3. Seluruh kartu varian tersusun rapi.
+4. Modal Tambah Menu berfungsi.
+5. Modal Edit Menu berfungsi.
+6. Tampilan responsif pada POCO F3.
+7. Tampilan tidak rusak pada ukuran layar lainnya.
+
+Mulai dengan mengaudit penyebab masalah pada kode aktual. Temukan akar masalah, perbaiki struktur jika diperlukan, lalu lakukan pengujian visual sebelum menyatakan pekerjaan selesai.

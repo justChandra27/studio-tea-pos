@@ -961,18 +961,49 @@ select:focus {
   outline: none;
 }
 
+/* Kelompok varian: alur dokumen normal. Grid dipakai hanya untuk jarak,
+   bukan untuk menumpuk elemen. Tidak ada margin negatif, position absolute,
+   transform, tinggi tetap, atau overflow yang memotong judul. */
 #beverage-fields:not([hidden]),
 #food-fields:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 10px;
   min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
 }
 
+.variant-section-title,
 .form-subtitle {
+  display: block;
+  position: static;
   margin: 0;
+  padding: 0;
   color: #5c6c63;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.6;
+  overflow: visible;
+}
+
+.variant-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.variant-description {
+  display: block;
+  margin: 0;
+  color: #8d9991;
+  font-size: 9.5px;
+  font-weight: 500;
   line-height: 1.5;
 }
 
@@ -1023,11 +1054,6 @@ select:focus {
 }
 
 /* ---------- Varian minuman & kategori Food ---------- */
-
-.variant-grid {
-  display: grid;
-  gap: 8px;
-}
 
 .variant-row {
   display: grid;
