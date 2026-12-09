@@ -3736,8 +3736,11 @@ $("backup-data").onclick = () => {
 
 /* ---------- Inisialisasi ---------- */
 
-document.querySelectorAll("[data-close]").forEach((b) => {
-  b.onclick = () => $(b.dataset.close).close();
+document.addEventListener("click", (event) => {
+  const closeButton = event.target.closest("[data-close]");
+  if (!closeButton) return;
+  const dialog = $(closeButton.dataset.close);
+  if (dialog && typeof dialog.close === "function") dialog.close();
 });
 
 updateReportPeriodFields();

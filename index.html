@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173f35">
-  <title>Studio Tea â€” Kasir Sementara</title>
+  <title>Studio Tea — Kasir Sementara</title>
   <link rel="stylesheet" href="styles.css?v=20261209">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -13,55 +13,35 @@
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">ST</div><div><strong>studio tea</strong><small>SALES WORKSPACE</small></div></div>
       <nav>
-        <button class="nav-link active" data-page="dashboard"><span class="nav-icon" aria-hidden="true">â–¦</span><span class="nav-text" data-short="Dashboard">Dashboard</span></button>
-        <button class="nav-link" data-page="menus"><span class="nav-icon" aria-hidden="true">â˜·</span><span class="nav-text" data-short="Menu">Manajemen Menu</span></button>
-        <button class="nav-link" data-page="pos"><span class="nav-icon" aria-hidden="true">ï¼‹</span><span class="nav-text" data-short="Transaksi">Transaksi</span></button>
-        <button class="nav-link" data-page="previous"><span class="nav-icon" aria-hidden="true">âŸ²</span><span class="nav-text" data-short="Terdahulu">Input Terdahulu</span></button>
-        <button class="nav-link" data-page="import"><span class="nav-icon" aria-hidden="true">â‡ª</span><span class="nav-text" data-short="Import">Import Excel</span></button>
-        <button class="nav-link" data-page="history"><span class="nav-icon" aria-hidden="true">â—·</span><span class="nav-text" data-short="Riwayat">Riwayat Transaksi</span></button>
-        <button class="nav-link" data-page="sales"><span class="nav-icon" aria-hidden="true">â–¤</span><span class="nav-text" data-short="Laporan">Laporan</span></button>
+        <button class="nav-link active" data-page="dashboard"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-text" data-short="Dashboard">Dashboard</span></button>
+        <button class="nav-link" data-page="menus"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-text" data-short="Menu">Manajemen Menu</span></button>
+        <button class="nav-link" data-page="pos"><span class="nav-icon" aria-hidden="true">＋</span><span class="nav-text" data-short="Transaksi">Transaksi</span></button>
+        <button class="nav-link" data-page="previous"><span class="nav-icon" aria-hidden="true">⟲</span><span class="nav-text" data-short="Terdahulu">Input Terdahulu</span></button>
+        <button class="nav-link" data-page="import"><span class="nav-icon" aria-hidden="true">⇪</span><span class="nav-text" data-short="Import">Import Excel</span></button>
+        <button class="nav-link" data-page="history"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-text" data-short="Riwayat">Riwayat Transaksi</span></button>
+        <button class="nav-link" data-page="sales"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text" data-short="Laporan">Laporan</span></button>
       </nav>
       <div class="sidebar-note"><span class="live-dot"></span> Mode pencatatan lokal <small>Data tersimpan di browser ini</small></div>
-      <div class="sidebar-foot">STUDIO TEA Â· TEMPORARY POS<br><span>Versi 1.0</span></div>
+      <div class="sidebar-foot">STUDIO TEA · TEMPORARY POS<br><span>Versi 1.0</span></div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div><div class="eyebrow" id="page-eyebrow">RINGKASAN</div><h1 id="page-title">Dashboard</h1></div>
-        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="secondary-btn" id="backup-data">â¤“ Backup JSON</button><button class="primary-btn" id="quick-sale">ï¼‹ Transaksi Baru</button></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="secondary-btn" id="backup-data">⤓ Backup JSON</button><button class="primary-btn" id="quick-sale">＋ Transaksi Baru</button></div>
       </header>
 
       <section class="page active" id="page-dashboard">
-        <div class="welcome"><div><p class="eyebrow light">STUDIO TEA Â· SALES OVERVIEW</p><h2>Selamat datang di ruang kasir.</h2><p>Pantau penjualan dan catat setiap pesanan dengan rapi.</p></div><div class="welcome-art">âœ³</div></div>
-
-        <div class="panel session-panel">
-          <div class="panel-heading">
-            <div><h3>Sesi operasional</h3><p>Kontrol manual mulai/tutup operasional toko.</p></div>
-            <span class="pill" id="session-status-pill">Belum Beroperasi</span>
-          </div>
-          <div class="session-grid">
-            <div class="session-main">
-              <div class="session-status-line"><span>Status:</span> <strong id="session-status-text">Belum Beroperasi</strong></div>
-              <div class="session-meta" id="session-meta">Belum ada sesi aktif. Klik tombol untuk memulai operasional.</div>
-              <div class="session-meta" id="session-duration"></div>
-              <div class="session-meta" id="session-summary-line"></div>
-            </div>
-            <div class="session-actions">
-              <button class="primary-btn" id="start-session-btn">MULAI OPERASIONAL</button>
-              <button class="secondary-btn" id="close-session-btn" hidden>TUTUP OPERASIONAL</button>
-            </div>
-          </div>
-          <div class="hint-box warn session-note">Transaksi baru hanya bisa disimpan saat sesi aktif. Transaksi terdahulu (historis/import) tetap bisa dicatat tanpa sesi.</div>
-        </div>
+        <div class="welcome"><div><p class="eyebrow light">STUDIO TEA · SALES OVERVIEW</p><h2>Selamat datang di ruang kasir.</h2><p>Pantau penjualan dan catat setiap pesanan dengan rapi.</p></div><div class="welcome-art">✳</div></div>
         <div class="stat-grid">
-          <article class="stat-card"><div class="stat-label">Omzet hari ini <span>â†—</span></div><strong id="stat-revenue">Rp0</strong><small>Transaksi berhasil hari ini</small></article>
-          <article class="stat-card"><div class="stat-label">Transaksi hari ini <span>â–£</span></div><strong id="stat-orders">0</strong><small>Pesanan tersimpan</small></article>
-          <article class="stat-card"><div class="stat-label">Produk terjual <span>â—«</span></div><strong id="stat-items">0</strong><small>Total kuantitas item</small></article>
-          <article class="stat-card"><div class="stat-label">Menu aktif <span>â˜·</span></div><strong id="stat-menus">0</strong><small>Menu tersedia di kasir</small></article>
+          <article class="stat-card"><div class="stat-label">Omzet hari ini <span>↗</span></div><strong id="stat-revenue">Rp0</strong><small>Transaksi berhasil hari ini</small></article>
+          <article class="stat-card"><div class="stat-label">Transaksi hari ini <span>▣</span></div><strong id="stat-orders">0</strong><small>Pesanan tersimpan</small></article>
+          <article class="stat-card"><div class="stat-label">Produk terjual <span>◫</span></div><strong id="stat-items">0</strong><small>Total kuantitas item</small></article>
+          <article class="stat-card"><div class="stat-label">Menu aktif <span>☷</span></div><strong id="stat-menus">0</strong><small>Menu tersedia di kasir</small></article>
         </div>
         <div class="content-grid">
-          <article class="panel"><div class="panel-heading"><div><h3>Transaksi terbaru</h3><p>Aktivitas penjualan terakhir</p></div><button class="text-btn" data-go="history">Lihat semua â†’</button></div><div id="dashboard-recent" class="table-wrap"></div></article>
-          <article class="panel payment-panel"><div class="panel-heading"><div><h3>Metode pembayaran</h3><p>Ringkasan transaksi hari ini</p></div></div><div id="payment-summary" class="payment-summary"></div><div class="tip-box">âœ¦ <span>Pastikan setiap pesanan disimpan agar data penjualan dapat digunakan untuk analisis.</span></div></article>
+          <article class="panel"><div class="panel-heading"><div><h3>Transaksi terbaru</h3><p>Aktivitas penjualan terakhir</p></div><button class="text-btn" data-go="history">Lihat semua →</button></div><div id="dashboard-recent" class="table-wrap"></div></article>
+          <article class="panel payment-panel"><div class="panel-heading"><div><h3>Metode pembayaran</h3><p>Ringkasan transaksi hari ini</p></div></div><div id="payment-summary" class="payment-summary"></div><div class="tip-box">✦ <span>Pastikan setiap pesanan disimpan agar data penjualan dapat digunakan untuk analisis.</span></div></article>
         </div>
       </section>
 
@@ -70,7 +50,7 @@
           <div class="menu-picker panel">
             <div class="panel-heading"><div><h3>Pilih menu</h3><p>Tambahkan item ke pesanan pelanggan</p></div><span class="pill" id="menu-count">0 menu</span></div>
             <div id="session-pos-banner" class="hint-box warn"></div>
-            <input class="search-input" id="menu-search" placeholder="âŒ•  Cari nama menu..." autocomplete="off">
+            <input class="search-input" id="menu-search" placeholder="⌕  Cari nama menu..." autocomplete="off">
             <div class="category-tabs" id="category-tabs"></div>
             <div class="menu-grid" id="pos-menu-grid"></div>
           </div>
@@ -81,7 +61,7 @@
               <label class="field-label">Metode pembayaran</label>
               <div class="payment-choice"><button class="pay-option selected" data-payment="Cash">Cash</button><button class="pay-option" data-payment="QRIS">QRIS</button></div>
               <div class="total-row"><span>Total pembayaran</span><strong id="cart-total">Rp0</strong></div>
-              <button class="primary-btn checkout-btn" id="save-transaction" disabled>Simpan Transaksi <span>â†’</span></button>
+              <button class="primary-btn checkout-btn" id="save-transaction" disabled>Simpan Transaksi <span>→</span></button>
               <small class="secure-note">ID transaksi dibuat otomatis saat pesanan disimpan.</small>
             </div>
           </div>
@@ -89,7 +69,7 @@
       </section>
 
       <section class="page" id="page-menus">
-        <div class="section-toolbar"><div><h3>Daftar menu Studio Tea</h3><p>Kelola nama, kategori, varian, harga, dan status menu.</p></div><div class="toolbar-actions"><button class="secondary-btn" id="add-category">+ Kategori</button><button class="secondary-btn" id="rename-category">Ubah Kategori</button><button class="secondary-btn" id="load-reference-menu">Muat Katalog Referensi</button><button class="primary-btn" id="add-menu">ï¼‹ Tambah Menu</button></div></div>
+        <div class="section-toolbar"><div><h3>Daftar menu Studio Tea</h3><p>Kelola nama, kategori, varian, harga, dan status menu.</p></div><div class="toolbar-actions"><button class="secondary-btn" id="load-reference-menu">Muat Katalog Referensi</button><button class="primary-btn" id="add-menu">＋ Tambah Menu</button></div></div>
         <div class="panel">
           <div class="filter-bar">
             <label class="filter-field grow">Cari menu<input id="menu-filter-search" placeholder="Cari nama menu..." autocomplete="off"></label>
@@ -123,7 +103,7 @@
               <label>Jumlah<input type="number" id="previous-qty" min="1" step="1" value="1"></label>
               <label>Harga satuan<input type="number" id="previous-price" step="any" placeholder="Harga historis"></label>
               <p class="price-hint" id="previous-price-hint"></p>
-              <div class="field-wide"><button class="secondary-btn" id="previous-add-item" type="button">ï¼‹ Tambah Item</button></div>
+              <div class="field-wide"><button class="secondary-btn" id="previous-add-item" type="button">＋ Tambah Item</button></div>
             </div>
           </div>
         </div>
@@ -135,7 +115,7 @@
       </section>
 
       <section class="page" id="page-import">
-        <div class="section-toolbar"><div><h3>Import Transaksi Excel</h3><p>Masukkan transaksi terdahulu secara massal. Data disimpan hanya setelah dikonfirmasi.</p></div><button class="secondary-btn" id="download-template">â†“ Unduh Template</button></div>
+        <div class="section-toolbar"><div><h3>Import Transaksi Excel</h3><p>Masukkan transaksi terdahulu secara massal. Data disimpan hanya setelah dikonfirmasi.</p></div><button class="secondary-btn" id="download-template">↓ Unduh Template</button></div>
         <div class="panel">
           <div class="panel-heading"><div><h3>1. Unggah file Excel</h3><p>Format .xlsx / .xls. Satu baris = satu item; ID transaksi yang sama digabung menjadi satu transaksi.</p></div></div>
           <input type="file" id="import-file" class="file-input" accept=".xlsx,.xls">
@@ -143,7 +123,7 @@
           <div id="import-preview"></div>
           <label class="check-line" id="skip-duplicates-wrap" hidden><input type="checkbox" id="skip-duplicates"> Lewati ID transaksi yang sudah ada. Data lama tidak akan ditimpa.</label>
           <div class="modal-actions" id="import-actions" hidden>
-            <button class="secondary-btn" id="download-errors" type="button" hidden>â†“ Unduh Laporan Kesalahan</button>
+            <button class="secondary-btn" id="download-errors" type="button" hidden>↓ Unduh Laporan Kesalahan</button>
             <button class="primary-btn" id="confirm-import" type="button" disabled>Konfirmasi Import</button>
           </div>
         </div>
@@ -154,13 +134,13 @@
       </section>
 
       <section class="page" id="page-history">
-        <div class="section-toolbar"><div><h3>Semua transaksi</h3><p>Transaksi baru, terdahulu, dan hasil import dalam satu riwayat.</p></div><div class="toolbar-actions"><input type="date" id="history-from" class="date-input"><span>s/d</span><input type="date" id="history-to" class="date-input"><select id="history-source" class="date-input"><option value="Semua">Semua sumber</option><option value="new">Baru</option><option value="historical">Terdahulu</option><option value="import">Import Excel</option></select><select id="history-session" class="date-input"><option value="Semua">Semua sesi</option><option value="__NO_SESSION__">Tanpa sesi</option></select><button class="secondary-btn" id="reset-history">Reset</button></div></div>
+        <div class="section-toolbar"><div><h3>Semua transaksi</h3><p>Transaksi baru, terdahulu, dan hasil import dalam satu riwayat.</p></div><div class="toolbar-actions"><input type="date" id="history-from" class="date-input"><span>s/d</span><input type="date" id="history-to" class="date-input"><select id="history-source" class="date-input"><option value="Semua">Semua sumber</option><option value="new">Baru</option><option value="historical">Terdahulu</option><option value="import">Import Excel</option></select><button class="secondary-btn" id="reset-history">Reset</button></div></div>
         <div class="panel"><div class="table-wrap" id="history-table"></div></div>
       </section>
 
       <section class="page" id="page-sales">
-        <div class="section-toolbar"><div><h3>Laporan penjualan</h3><p>Laporan memakai tanggal transaksi sebenarnya, bukan tanggal input.</p></div><button class="primary-btn" id="export-excel">â†“ Export Excel</button></div>
-        <div class="export-banner"><div class="export-icon">â‡©</div><div><strong>Dataset siap diolah</strong><p>File Excel berisi sheet Detail Penjualan, Ringkasan Transaksi, dan Apriori. Satu ID transaksi menjadi satu baris pada sheet Apriori.</p></div></div>
+        <div class="section-toolbar"><div><h3>Laporan penjualan</h3><p>Laporan memakai tanggal transaksi sebenarnya, bukan tanggal input.</p></div><button class="primary-btn" id="export-excel">↓ Export Excel</button></div>
+        <div class="export-banner"><div class="export-icon">⇩</div><div><strong>Dataset siap diolah</strong><p>File Excel berisi sheet Detail Penjualan, Ringkasan Transaksi, dan Apriori. Satu ID transaksi menjadi satu baris pada sheet Apriori.</p></div></div>
         <div class="filter-bar">
           <label class="filter-field">Periode<select id="report-period"><option value="all">Semua</option><option value="daily">Harian</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option><option value="range">Rentang</option></select></label>
           <label class="filter-field" id="report-date-wrap" hidden>Tanggal<input type="date" id="report-date"></label>
@@ -203,28 +183,28 @@
 
   <dialog id="menu-dialog" class="modal">
     <form id="menu-form" method="dialog">
-      <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button type="button" class="icon-btn" data-close="menu-dialog">Ã—</button></div>
+      <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button type="button" class="icon-btn" data-close="menu-dialog">×</button></div>
       <input type="hidden" id="menu-id">
       <label>Nama menu<input id="menu-name" required maxlength="70" placeholder="Contoh: Lemon Tea"></label>
       <label>Kategori<select id="menu-category" required><option value="Tea">Tea (Minuman)</option><option value="Coffee">Coffee (Minuman)</option><option value="Milk">Milk (Minuman)</option><option value="Mocktail">Mocktail (Minuman)</option><option value="Food">Food (Makanan)</option></select></label>
-      <label>Status menu<select id="menu-status"><option value="active">Aktif â€” tampil di kasir</option><option value="inactive">Nonaktif â€” disembunyikan dari kasir</option></select></label>
+      <label>Status menu<select id="menu-status"><option value="active">Aktif — tampil di kasir</option><option value="inactive">Nonaktif — disembunyikan dari kasir</option></select></label>
       <div id="beverage-fields" class="variant-section">
         <div class="variant-section-title">Varian dan harga minuman</div>
         <div class="variant-list">
           <div class="variant-row" data-variant-row="M-ICE">
-            <label class="variant-check"><input type="checkbox" id="has-m-ice"> <span>M â€” ICE</span></label>
+            <label class="variant-check"><input type="checkbox" id="has-m-ice"> <span>M — ICE</span></label>
             <input type="number" id="price-m-ice" step="any" placeholder="Harga" aria-label="Harga M ICE">
           </div>
           <div class="variant-row" data-variant-row="M-HOT">
-            <label class="variant-check"><input type="checkbox" id="has-m-hot"> <span>M â€” HOT</span></label>
+            <label class="variant-check"><input type="checkbox" id="has-m-hot"> <span>M — HOT</span></label>
             <input type="number" id="price-m-hot" step="any" placeholder="Harga" aria-label="Harga M HOT">
           </div>
           <div class="variant-row" data-variant-row="L-ICE">
-            <label class="variant-check"><input type="checkbox" id="has-l-ice"> <span>L â€” ICE</span></label>
+            <label class="variant-check"><input type="checkbox" id="has-l-ice"> <span>L — ICE</span></label>
             <input type="number" id="price-l-ice" step="any" placeholder="Harga" aria-label="Harga L ICE">
           </div>
           <div class="variant-row" data-variant-row="L-HOT">
-            <label class="variant-check"><input type="checkbox" id="has-l-hot"> <span>L â€” HOT</span></label>
+            <label class="variant-check"><input type="checkbox" id="has-l-hot"> <span>L — HOT</span></label>
             <input type="number" id="price-l-hot" step="any" placeholder="Harga" aria-label="Harga L HOT">
           </div>
         </div>
@@ -241,14 +221,14 @@
 
   <dialog id="previous-summary-dialog" class="modal">
     <form id="previous-summary-form" method="dialog">
-      <div class="modal-head"><div><p class="eyebrow">RINGKASAN TRANSAKSI</p><h2>Periksa sebelum menyimpan</h2></div><button type="button" class="icon-btn" data-close="previous-summary-dialog">Ã—</button></div>
+      <div class="modal-head"><div><p class="eyebrow">RINGKASAN TRANSAKSI</p><h2>Periksa sebelum menyimpan</h2></div><button type="button" class="icon-btn" data-close="previous-summary-dialog">×</button></div>
       <div id="previous-summary-content" class="summary-content"></div>
       <div class="modal-actions"><button type="button" class="secondary-btn" data-close="previous-summary-dialog">Kembali</button><button type="submit" class="primary-btn">Simpan Transaksi</button></div>
     </form>
   </dialog>
 
   <dialog id="variant-dialog" class="modal small-modal">
-    <form id="variant-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">PILIH VARIAN</p><h2 id="variant-title">Nama Menu</h2></div><button type="button" class="icon-btn" data-close="variant-dialog">Ã—</button></div>
+    <form id="variant-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">PILIH VARIAN</p><h2 id="variant-title">Nama Menu</h2></div><button type="button" class="icon-btn" data-close="variant-dialog">×</button></div>
       <input type="hidden" id="variant-menu-id"><div class="form-subtitle">Pilih varian tersedia</div><div id="variant-options" class="variant-options"></div><div class="variant-price" id="variant-price">Rp0</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close="variant-dialog">Batal</button><button type="submit" class="primary-btn">Tambah ke Pesanan</button></div>
     </form>
   </dialog>
