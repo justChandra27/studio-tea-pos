@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173f35">
   <title>Studio Tea — Kasir Sementara</title>
   <link rel="stylesheet" href="styles.css?v=20261209">
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -28,11 +28,50 @@
     <main class="main">
       <header class="topbar">
         <div><div class="eyebrow" id="page-eyebrow">RINGKASAN</div><h1 id="page-title">Dashboard</h1></div>
-        <div class="top-actions"><span class="today-label" id="today-label"></span><button class="secondary-btn" id="backup-data">⤓ Backup JSON</button><button class="primary-btn" id="quick-sale">＋ Transaksi Baru</button></div>
+        <div class="top-actions"><span class="today-label" id="today-label"></span>
+          <!-- <button class="secondary-btn" id="backup-data">⤓ Backup JSON</button> -->
+          <button class="primary-btn" id="quick-sale">＋ Transaksi Baru</button></div>
       </header>
 
       <section class="page active" id="page-dashboard">
         <div class="welcome"><div><p class="eyebrow light">STUDIO TEA · SALES OVERVIEW</p><h2>Selamat datang di ruang kasir.</h2><p>Pantau penjualan dan catat setiap pesanan dengan rapi.</p></div><div class="welcome-art">✳</div></div>
+        <div class="panel session-panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Sesi operasional</h3>
+              <p>Kontrol manual mulai/tutup operasional toko.</p>
+            </div>
+            <span class="pill" id="session-status-pill">Belum Beroperasi</span>
+          </div>
+        
+          <div class="session-grid">
+            <div class="session-main">
+              <div class="session-status-line">
+                <span>Status:</span>
+                <strong id="session-status-text">Belum Beroperasi</strong>
+              </div>
+              <div class="session-meta" id="session-meta">
+                Belum ada sesi aktif. Klik tombol untuk memulai operasional.
+              </div>
+              <div class="session-meta" id="session-duration"></div>
+              <div class="session-meta" id="session-summary-line"></div>
+            </div>
+        
+            <div class="session-actions">
+              <button class="primary-btn" id="start-session-btn">
+                MULAI OPERASIONAL
+              </button>
+              <button class="secondary-btn" id="close-session-btn" hidden>
+                TUTUP OPERASIONAL
+              </button>
+            </div>
+          </div>
+        
+          <div class="hint-box warn session-note">
+            Transaksi baru hanya bisa disimpan saat sesi aktif.
+            Transaksi terdahulu (historis/import) tetap bisa dicatat tanpa sesi.
+          </div>
+        </div>
         <div class="stat-grid">
           <article class="stat-card"><div class="stat-label">Omzet hari ini <span>↗</span></div><strong id="stat-revenue">Rp0</strong><small>Transaksi berhasil hari ini</small></article>
           <article class="stat-card"><div class="stat-label">Transaksi hari ini <span>▣</span></div><strong id="stat-orders">0</strong><small>Pesanan tersimpan</small></article>
@@ -142,7 +181,7 @@
         <div class="section-toolbar"><div><h3>Laporan penjualan</h3><p>Laporan memakai tanggal transaksi sebenarnya, bukan tanggal input.</p></div><button class="primary-btn" id="export-excel">↓ Export Excel</button></div>
         <div class="export-banner"><div class="export-icon">⇩</div><div><strong>Dataset siap diolah</strong><p>File Excel berisi sheet Detail Penjualan, Ringkasan Transaksi, dan Apriori. Satu ID transaksi menjadi satu baris pada sheet Apriori.</p></div></div>
         <div class="filter-bar">
-          <label class="filter-field">Periode<select id="report-period"><option value="all">Semua</option><option value="daily">Harian</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option><option value="range">Rentang</option></select></label>
+          <label class="filter-field">Periode<select id="report-period"><option value="all">Semua Periode</option><option value="today">Hari Ini</option><option value="yesterday">Kemarin</option><option value="last7">7 Hari Terakhir</option><option value="this_month">Bulan Ini</option><option value="daily">Harian</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option><option value="range">Rentang Tanggal</option></select></label>
           <label class="filter-field" id="report-date-wrap" hidden>Tanggal<input type="date" id="report-date"></label>
           <label class="filter-field" id="report-month-wrap" hidden>Bulan<input type="month" id="report-month"></label>
           <label class="filter-field" id="report-year-wrap" hidden>Tahun<input type="number" id="report-year" min="2000" max="2100" step="1"></label>
@@ -150,8 +189,9 @@
           <label class="filter-field" id="report-to-wrap" hidden>Sampai<input type="date" id="report-to"></label>
           <label class="filter-field">Pembayaran<select id="report-payment"><option>Semua</option><option>Cash</option><option>QRIS</option></select></label>
           <label class="filter-field">Sumber<select id="report-source"><option value="Semua">Semua</option><option value="new">Baru</option><option value="historical">Terdahulu</option><option value="import">Import Excel</option></select></label>
-          <label class="filter-field">Sesi<select id="report-session"><option value="Semua">Semua</option><option value="__NO_SESSION__">Tanpa sesi</option></select></label>
+          <label class="filter-field filter-field-session">Sesi<select id="report-session"><option value="Semua">Semua Sesi — Seluruh sesi operasional</option><option value="__NO_SESSION__">Tanpa Sesi — Transaksi historis/import tanpa sesi</option></select></label>
         </div>
+        <div id="report-period-hint" class="hint-box warn" hidden></div>
         <div class="stat-grid compact">
           <article class="stat-card"><div class="stat-label">Total transaksi</div><strong id="sales-orders">0</strong><small>Transaksi tidak dibatalkan</small></article>
           <article class="stat-card"><div class="stat-label">Total baris item</div><strong id="sales-rows">0</strong><small>Detail item penjualan</small></article>
@@ -159,7 +199,7 @@
           <article class="stat-card"><div class="stat-label">Cash / QRIS</div><strong id="sales-cash-qris">Rp0 / Rp0</strong><small id="sales-cash-qris-note">Total per metode</small></article>
         </div>
         <div class="panel">
-          <div class="panel-heading"><div><h3>Laporan per sesi operasional</h3><p>Ringkasan sesi mulai/tutup dan total transaksi.</p></div></div>
+          <div class="panel-heading"><div><h3>Laporan per sesi operasional</h3><p>Ringkasan sesi mengikuti filter laporan yang dipilih.</p></div></div>
           <div id="session-report" class="table-wrap"></div>
         </div>
         <div class="panel"><div class="panel-heading"><div><h3>Pratinjau detail penjualan</h3><p>Kolom utama untuk pengolahan dataset Apriori</p></div><span class="pill">Preview 10 baris</span></div><div id="sales-preview" class="table-wrap"></div></div>
@@ -183,7 +223,12 @@
 
   <dialog id="menu-dialog" class="modal">
     <form id="menu-form" method="dialog">
-      <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button type="button" class="icon-btn" data-close="menu-dialog">×</button></div>
+      <div class="modal-head"><div><p class="eyebrow">PENGELOLAAN PRODUK</p><h2 id="menu-dialog-title">Tambah Menu</h2></div><button
+      type="button"
+      class="icon-btn"
+      onclick="document.getElementById('menu-dialog').close()">
+      ×
+    </button></div>
       <input type="hidden" id="menu-id">
       <label>Nama menu<input id="menu-name" required maxlength="70" placeholder="Contoh: Lemon Tea"></label>
       <label>Kategori<select id="menu-category" required><option value="Tea">Tea (Minuman)</option><option value="Coffee">Coffee (Minuman)</option><option value="Milk">Milk (Minuman)</option><option value="Mocktail">Mocktail (Minuman)</option><option value="Food">Food (Makanan)</option></select></label>
@@ -215,7 +260,12 @@
         <label>Harga jual<input type="number" id="price-food" step="any" placeholder="Contoh: 15000"></label>
         <p class="variant-description">Menu Food tidak memiliki ukuran maupun suhu penyajian.</p>
       </div>
-      <div class="modal-actions"><button type="button" class="secondary-btn" data-close="menu-dialog">Batal</button><button class="primary-btn" type="submit">Simpan Menu</button></div>
+      <div class="modal-actions"><button
+        type="button"
+        class="secondary-btn"
+        onclick="document.getElementById('menu-dialog').close()">
+        Batal
+      </button><button class="primary-btn" type="submit">Simpan Menu</button></div>
     </form>
   </dialog>
 

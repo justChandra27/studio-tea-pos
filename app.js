@@ -1484,7 +1484,7 @@ function buildReferenceMenu(entry) {
     active: true,
   };
 }
-
+if ($("add-category")) $("add-category").onclick = () => {
 $("add-category").onclick = () => {
   const name = prompt("Nama kategori baru:");
   if (name == null) return;
@@ -1503,7 +1503,8 @@ $("add-category").onclick = () => {
   refreshCategoryUI();
   toast(`Kategori "${trimmed}" ditambahkan`);
 };
-
+}
+if ($("rename-category")) $("rename-category").onclick = () => {
 $("rename-category").onclick = () => {
   const cats = getCategories().filter((c) => c !== "Food");
   if (!cats.length) {
@@ -1547,7 +1548,7 @@ $("rename-category").onclick = () => {
   refreshCategoryUI();
   toast(`Kategori "${source}" diubah menjadi "${trimmed}"`);
 };
-
+};
 $("load-reference-menu").onclick = () => {
   const existing = new Set(state.menus.map((m) => normalizeName(m.name)));
   const addable = REFERENCE_CATALOG.filter(
@@ -1581,29 +1582,87 @@ function itemVariantText(item) {
   return item.size && item.temp ? ` (${item.size}/${item.temp})` : "";
 }
 
+function sessionStartDay(session) {
+  return dateKey(session?.startedAt) || "";
+}
+
+function sessionEndDay(session) {
+  if (!session) return "";
+  if (session.closedAt) return dateKey(session.closedAt) || sessionStartDay(session);
+  return dateKey(new Date());
+}
+
+function sessionOverlapsRange(session, range) {
+  if (!range) return true; // Semua Periode
+  const from = range.from || "";
+  const to = range.to || "";
+  // If range invalid/incomplete, do not exclude by session range here (transaction filter handles date inputs)
+  if (!from && !to) return true;
+  const start = sessionStartDay(session);
+  const end = sessionEndDay(session);
+  if (!start) return false;
+  const fromBound = from || "0000-01-01";
+  const toBound = to || "9999-12-31";
+  return start <= toBound && end >= fromBound;
+}
+
+function sessionClockLabel(session) {
+  const start = timeText(session?.startedAt);
+  if (session?.status === "open") return `${start}–Sedang berlangsung`;
+  const end = session?.closedAt ? timeText(session.closedAt) : "-";
+  return `${start}–${end}`;
+}
+
+function sessionStatusLabel(session) {
+  return session?.status === "open" ? "Aktif" : "Ditutup";
+}
+
+function sessionNumberMap() {
+  const ordered = [...(state.sessions || [])]
+    .filter((s) => s && s.startedAt)
+    .sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt) || String(a.id).localeCompare(String(b.id)));
+  const map = new Map();
+  ordered.forEach((s, idx) => map.set(s.id, idx + 1));
+  return map;
+}
+
 function populateSessionFilters() {
+  const period = $("report-period") ? $("report-period").value : "all";
+  const range = getReportPeriodRange(period);
+  const invalidRange = isReportRangeInvalid();
   const sessions = [...(state.sessions || [])].sort(
     (a, b) => new Date(b.startedAt || 0) - new Date(a.startedAt || 0)
   );
+  const visibleSessions = invalidRange
+    ? sessions
+    : sessions.filter((sess) => sessionOverlapsRange(sess, range));
+  const numberMap = sessionNumberMap();
+
   const options = [
-    '<option value="Semua">Semua sesi</option>',
-    '<option value="__NO_SESSION__">Tanpa sesi</option>',
+    '<option value="Semua">Semua Sesi — Seluruh sesi operasional</option>',
+    '<option value="__NO_SESSION__">Tanpa Sesi — Transaksi historis/import tanpa sesi</option>',
   ].concat(
-    sessions.map(
-      (sess) =>
-        `<option value="${escapeHtml(sess.id)}">${escapeHtml(sess.id)} (${
-          sess.status === "open" ? "Aktif" : "Tutup"
-        } - ${dateText(
-          dateKey(sess.startedAt) || dateKey(new Date())
-        )})</option>`
-    )
+    visibleSessions.map((sess) => {
+      const no = numberMap.get(sess.id);
+      const labelNo = no ? `Sesi ${no}` : "Sesi";
+      const dateLabel = sessionStartDay(sess) ? dateText(sessionStartDay(sess)) : "-";
+      const sum = sessionSummary(sess); // transaksi aktif (non-batal) dengan sessionId sesuai sesi
+      const meta = `${labelNo} — ${dateLabel} — ${sessionClockLabel(sess)} — ${sessionStatusLabel(sess)} — ${sum.count} transaksi — ${money(sum.total)}`;
+      return `<option value="${escapeHtml(sess.id)}">${escapeHtml(meta)}</option>`;
+    })
   );
+
   ["history-session", "report-session"].forEach((id) => {
     const el = $(id);
     if (!el) return;
     const current = el.value || "Semua";
     el.innerHTML = options.join("");
-    if ([...el.options].some((o) => o.value === current)) el.value = current;
+    if ([...el.options].some((o) => o.value === current)) {
+      el.value = current;
+    } else {
+      // Perubahan periode dapat membuat sesi terpilih tidak relevan.
+      el.value = "Semua";
+    }
   });
 }
 
@@ -3421,21 +3480,85 @@ function aprioriItemLabel(item) {
   return variant ? `${item.name} (${variant})` : item.name;
 }
 
+function addDaysKey(dateKeyValue, days) {
+  const [y, m, d] = String(dateKeyValue).split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  dt.setDate(dt.getDate() + days);
+  return dateKey(dt);
+}
+
+function getReportPeriodRange(period = $("report-period") ? $("report-period").value : "all") {
+  const today = dateKey(new Date());
+  if (period === "today") return { from: today, to: today };
+  if (period === "yesterday") {
+    const y = addDaysKey(today, -1);
+    return { from: y, to: y };
+  }
+  if (period === "last7") return { from: addDaysKey(today, -6), to: today };
+  if (period === "this_month") {
+    const d = new Date();
+    const from = dateKey(new Date(d.getFullYear(), d.getMonth(), 1));
+    const to = dateKey(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    return { from, to };
+  }
+  if (period === "all") return null;
+  if (period === "daily") {
+    const day = $("report-date")?.value || today;
+    return { from: day, to: day };
+  }
+  if (period === "monthly") {
+    const month = $("report-month")?.value || today.slice(0, 7);
+    const [y, m] = month.split("-").map(Number);
+    if (!y || !m) return null;
+    return {
+      from: dateKey(new Date(y, m - 1, 1)),
+      to: dateKey(new Date(y, m, 0)),
+    };
+  }
+  if (period === "yearly") {
+    const y = Number($("report-year")?.value);
+    if (!Number.isFinite(y)) return null;
+    return { from: `${String(y).padStart(4, "0")}-01-01`, to: `${String(y).padStart(4, "0")}-12-31` };
+  }
+  if (period === "range") {
+    return { from: $("report-from")?.value || "", to: $("report-to")?.value || "" };
+  }
+  return null;
+}
+
+function isReportRangeInvalid() {
+  const period = $("report-period") ? $("report-period").value : "all";
+  if (period !== "range") return false;
+  const from = $("report-from")?.value || "";
+  const to = $("report-to")?.value || "";
+  return !!(from && to && from > to);
+}
+
 function updateReportPeriodFields() {
   if (!$("report-period")) return;
   const period = $("report-period").value;
-  $("report-date-wrap").hidden = period !== "daily";
-  $("report-month-wrap").hidden = period !== "monthly";
-  $("report-year-wrap").hidden = period !== "yearly";
-  $("report-from-wrap").hidden = period !== "range";
-  $("report-to-wrap").hidden = period !== "range";
-  if (!$("report-date").value) $("report-date").value = dateKey(new Date());
-  if (!$("report-month").value)
-    $("report-month").value = dateKey(new Date()).slice(0, 7);
-  if (!$("report-year").value)
-    $("report-year").value = new Date().getFullYear();
-  if (!$("report-from").value) $("report-from").value = dateKey(new Date());
-  if (!$("report-to").value) $("report-to").value = dateKey(new Date());
+  const usesDate = period === "daily";
+  const usesMonth = period === "monthly";
+  const usesYear = period === "yearly";
+  const usesRange = period === "range";
+  $("report-date-wrap").hidden = !usesDate;
+  $("report-month-wrap").hidden = !usesMonth;
+  $("report-year-wrap").hidden = !usesYear;
+  $("report-from-wrap").hidden = !usesRange;
+  $("report-to-wrap").hidden = !usesRange;
+  const today = dateKey(new Date());
+  if (!$("report-date").value) $("report-date").value = today;
+  if (!$("report-month").value) $("report-month").value = today.slice(0, 7);
+  if (!$("report-year").value) $("report-year").value = new Date().getFullYear();
+  if (!$("report-from").value) $("report-from").value = today;
+  if (!$("report-to").value) $("report-to").value = today;
+
+  const hint = $("report-period-hint");
+  if (hint) {
+    const invalid = isReportRangeInvalid();
+    hint.hidden = !invalid;
+    hint.textContent = invalid ? "Rentang tanggal tidak valid: tanggal awal tidak boleh melebihi tanggal akhir." : "";
+  }
 }
 
 function filteredTransactions() {
@@ -3450,6 +3573,8 @@ function filteredTransactions() {
   const sessionFilter = $("report-session")
     ? $("report-session").value
     : "Semua";
+  const presetRange = getReportPeriodRange(period);
+  const invalidRange = isReportRangeInvalid();
 
   return activeTransactions()
     .filter((t) => {
@@ -3467,9 +3592,16 @@ function filteredTransactions() {
       )
         return false;
       if (period === "range") {
+        if (invalidRange) return false;
         if (from && day < from) return false;
         if (to && day > to) return false;
       }
+      // Preset periode baru (Hari Ini/Kemarin/7 Hari Terakhir/Bulan Ini) memakai rentang tanggal lokal.
+      if (["today", "yesterday", "last7", "this_month"].includes(period) && presetRange) {
+        if (presetRange.from && day < presetRange.from) return false;
+        if (presetRange.to && day > presetRange.to) return false;
+      }
+      // "all" / Semua Periode: tanpa batas tanggal.
       if (payment !== "Semua" && t.payment !== payment) return false;
       if (source !== "Semua" && transactionSource(t) !== source) return false;
       if (sessionFilter === "__NO_SESSION__" && t.sessionId) return false;
@@ -3543,8 +3675,28 @@ function aprioriRows(transactions) {
   });
 }
 
-function renderSessionReport() {
+function editSessionNote(sessionId) {
+  const sess = (state.sessions || []).find((s) => s.id === sessionId);
+  if (!sess) return;
+  const next = prompt(`Catatan/koreksi untuk sesi ${sess.id} (dicatat di log):`, sess.note || "");
+  if (next == null) return;
+  const trimmed = String(next).trim();
+  const before = sess.note || "";
+  if (trimmed === before) return;
+  sess.note = trimmed;
+  sess.lastEditedAt = new Date().toISOString();
+  sess.editLog = Array.isArray(sess.editLog) ? sess.editLog : [];
+  sess.editLog.push({ at: sess.lastEditedAt, actor: SESSION_ACTOR, action: "edit-note", before, after: trimmed });
+  saveState();
+  renderSessionPanel();
+  renderSessionReport();
+  toast(`Catatan sesi ${sess.id} diperbarui`);
+}
+
+function renderSessionReport(filteredTx) {
   if (!$("session-report")) return;
+  const tx = Array.isArray(filteredTx) ? filteredTx : filteredTransactions();
+  const sessionFilter = $("report-session") ? $("report-session").value : "Semua";
   const sessions = [...(state.sessions || [])].sort(
     (a, b) => new Date(b.startedAt || 0) - new Date(a.startedAt || 0)
   );
@@ -3553,30 +3705,77 @@ function renderSessionReport() {
       '<div class="empty-table">Belum ada sesi operasional. Transaksi historis tanpa sesi tetap muncul di laporan kalender.</div>';
     return;
   }
+
+  // Ringkasan per sesi dihitung dari transaksi TERFILTER (sumber sama dengan kartu/preview/export/Apriori).
+  const summaryBySession = new Map();
+  tx.forEach((t) => {
+    if (!t.sessionId) return;
+    const cur = summaryBySession.get(t.sessionId) || { count: 0, total: 0, cash: 0, qris: 0 };
+    cur.count += 1;
+    const total = Number(t.total) || 0;
+    cur.total += total;
+    if (t.payment === "Cash") cur.cash += total;
+    if (t.payment === "QRIS") cur.qris += total;
+    summaryBySession.set(t.sessionId, cur);
+  });
+
+  const visibleSessions = sessions.filter((sess) => {
+    if (sessionFilter === "Semua") return true;
+    if (sessionFilter === "__NO_SESSION__") return false;
+    return sess.id === sessionFilter;
+  });
+
+  const noSessionTx = tx.filter((t) => !t.sessionId);
+  const noSessionSummary = noSessionTx.reduce((acc, t) => {
+    acc.count += 1;
+    const total = Number(t.total) || 0;
+    acc.total += total;
+    if (t.payment === "Cash") acc.cash += total;
+    if (t.payment === "QRIS") acc.qris += total;
+    return acc;
+  }, { count: 0, total: 0, cash: 0, qris: 0 });
+
+  const rows = visibleSessions.map((sess) => {
+    const sum = summaryBySession.get(sess.id) || { count: 0, total: 0, cash: 0, qris: 0 };
+    const end = sess.closedAt
+      ? new Date(sess.closedAt).getTime()
+      : Date.now();
+    const dur = sess.startedAt
+      ? formatDuration(end - new Date(sess.startedAt).getTime())
+      : "-";
+    const note = sess.note ? escapeHtml(sess.note) : "-";
+    const edited = sess.lastEditedAt ? ` <small>(diubah ${formatDateTime(sess.lastEditedAt)})</small>` : "";
+    return `<tr><td><strong>${escapeHtml(sess.id)}</strong></td><td>${
+      sess.startedAt ? formatDateTime(sess.startedAt) : "-"
+    }</td><td>${
+      sess.closedAt ? formatDateTime(sess.closedAt) : "-"
+    }</td><td>${dur}</td><td>${sum.count}</td><td>${money(
+      sum.total
+    )}</td><td>${money(sum.cash)}</td><td>${money(
+      sum.qris
+    )}</td><td><span class="status ${sess.status === "open" ? "" : "off"}">${
+      sess.status === "open" ? "Aktif" : "Tutup"
+    }</span></td><td>${note}${edited}</td><td><button class="secondary-btn" data-edit-session="${escapeHtml(sess.id)}">Catatan</button></td></tr>`;
+  });
+
+  const showNoSessionRow = sessionFilter === "Semua" || sessionFilter === "__NO_SESSION__";
+  const noSessionRow = showNoSessionRow
+    ? `<tr><td><strong>Tanpa Sesi</strong></td><td>-</td><td>-</td><td>-</td><td>${noSessionSummary.count}</td><td>${money(noSessionSummary.total)}</td><td>${money(noSessionSummary.cash)}</td><td>${money(noSessionSummary.qris)}</td><td><span class="status off">Non-sesi</span></td><td>Transaksi historis/import tanpa sessionId</td><td>-</td></tr>`
+    : "";
+
+  const body = (rows.join("") + noSessionRow);
+  if (!body) {
+    $("session-report").innerHTML =
+      '<div class="empty-table">Tidak ada sesi yang sesuai dengan filter laporan.</div>';
+    return;
+  }
+
   $(
     "session-report"
-  ).innerHTML = `<table><thead><tr><th>ID SESI</th><th>MULAI</th><th>SELESAI</th><th>DURASI</th><th>JUMLAH TRANSAKSI</th><th>TOTAL</th><th>CASH</th><th>QRIS</th><th>STATUS</th></tr></thead><tbody>${sessions
-    .map((sess) => {
-      const sum = sessionSummary(sess);
-      const end = sess.closedAt
-        ? new Date(sess.closedAt).getTime()
-        : Date.now();
-      const dur = sess.startedAt
-        ? formatDuration(end - new Date(sess.startedAt).getTime())
-        : "-";
-      return `<tr><td><strong>${escapeHtml(sess.id)}</strong></td><td>${
-        sess.startedAt ? formatDateTime(sess.startedAt) : "-"
-      }</td><td>${
-        sess.closedAt ? formatDateTime(sess.closedAt) : "-"
-      }</td><td>${dur}</td><td>${sum.count}</td><td>${money(
-        sum.total
-      )}</td><td>${money(sum.cash)}</td><td>${money(
-        sum.qris
-      )}</td><td><span class="status ${sess.status === "open" ? "" : "off"}">${
-        sess.status === "open" ? "Aktif" : "Tutup"
-      }</span></td></tr>`;
-    })
-    .join("")}</tbody></table>`;
+  ).innerHTML = `<table><thead><tr><th>ID SESI</th><th>MULAI</th><th>SELESAI</th><th>DURASI</th><th>JUMLAH TRANSAKSI</th><th>TOTAL</th><th>CASH</th><th>QRIS</th><th>STATUS</th><th>CATATAN</th><th>AKSI</th></tr></thead><tbody>${body}</tbody></table>`;
+  $("session-report").querySelectorAll("[data-edit-session]").forEach((btn) => {
+    btn.onclick = () => editSessionNote(btn.dataset.editSession);
+  });
 }
 
 function renderSales() {
@@ -3623,7 +3822,7 @@ function renderSales() {
         )
         .join("")}</tbody></table>`
     : '<div class="empty-table">Tidak ada transaksi yang cocok dengan filter laporan.</div>';
-  renderSessionReport();
+  renderSessionReport(tx);
   renderAprioriAnalysis(tx);
 }
 
@@ -3649,60 +3848,313 @@ const runAprioriBtn = $("run-apriori");
 if (runAprioriBtn)
   runAprioriBtn.onclick = () => renderAprioriAnalysis(filteredTransactions());
 
-$("export-excel").onclick = () => {
-  const tx = filteredTransactions();
-  const detail = flattenSales(tx);
-  if (!detail.length) {
-    alert("Belum ada data transaksi untuk diekspor pada filter ini.");
-    return;
+function formatDateIdShort(dateKeyValue) {
+  if (!dateKeyValue || !/^\d{4}-\d{2}-\d{2}$/.test(dateKeyValue)) return dateKeyValue || "-";
+  const [y,m,d] = dateKeyValue.split("-");
+  return `${d}-${m}-${y}`;
+}
+function formatDateIdLong(dateKeyValue) {
+  if (!dateKeyValue || !/^\d{4}-\d{2}-\d{2}$/.test(dateKeyValue)) return dateKeyValue || "-";
+  const [y,m,d] = dateKeyValue.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return new Intl.DateTimeFormat("id-ID", { day:"numeric", month:"long", year:"numeric" }).format(dt);
+}
+function formatTimeDotFromIso(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  const hh = String(d.getHours()).padStart(2,"0");
+  const mm = String(d.getMinutes()).padStart(2,"0");
+  return `${hh}.${mm}`;
+}
+function formatDateTimeIdLong(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  const dk = dateKey(d);
+  return `${formatDateIdLong(dk)} ${formatTimeDotFromIso(iso)}`;
+}
+function safeFileNamePart(str) {
+  return String(str || "")
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s/g, "_");
+}
+function getReportPeriodMeta() {
+  const period = $("report-period") ? $("report-period").value : "all";
+  const today = dateKey(new Date());
+  const range = getReportPeriodRange(period);
+  let title = "LAPORAN PENJUALAN STUDIO TEA";
+  let periodText = "Semua periode";
+  let filePeriod = "Semua_Periode";
+
+  if (period === "today") {
+    title = "LAPORAN PENJUALAN HARIAN STUDIO TEA";
+    periodText = `Hari ini (${formatDateIdLong(today)})`;
+    filePeriod = `Hari_Ini_${formatDateIdShort(today)}`;
+  } else if (period === "yesterday") {
+    const y = addDaysKey(today, -1);
+    title = "LAPORAN PENJUALAN HARIAN STUDIO TEA";
+    periodText = `Kemarin (${formatDateIdLong(y)})`;
+    filePeriod = `Kemarin_${formatDateIdShort(y)}`;
+  } else if (period === "last7") {
+    title = "LAPORAN PENJUALAN 7 HARI TERAKHIR STUDIO TEA";
+    periodText = `${formatDateIdLong(range?.from)} s/d ${formatDateIdLong(range?.to)}`;
+    filePeriod = `7_Hari_Terakhir_${formatDateIdShort(range?.from)}_sd_${formatDateIdShort(range?.to)}`;
+  } else if (period === "this_month") {
+    const d = new Date();
+    const monthName = new Intl.DateTimeFormat("id-ID", { month:"long", year:"numeric" }).format(d);
+    title = "LAPORAN PENJUALAN BULANAN STUDIO TEA";
+    periodText = `Bulan ini (${monthName})`;
+    filePeriod = `Bulan_Ini_${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()}`;
+  } else if (period === "all") {
+    title = "LAPORAN KESELURUHAN PENJUALAN STUDIO TEA";
+    periodText = "Semua periode";
+    filePeriod = "Semua_Periode";
+  } else if (period === "daily") {
+    const day = $("report-date")?.value || today;
+    title = "LAPORAN PENJUALAN HARIAN STUDIO TEA";
+    periodText = formatDateIdLong(day);
+    filePeriod = formatDateIdShort(day);
+  } else if (period === "monthly") {
+    const month = $("report-month")?.value || today.slice(0,7);
+    const [y,m] = month.split("-").map(Number);
+    const dt = new Date(y, (m||1)-1, 1);
+    const monthName = new Intl.DateTimeFormat("id-ID", { month:"long", year:"numeric" }).format(dt);
+    title = "LAPORAN PENJUALAN BULANAN STUDIO TEA";
+    periodText = monthName;
+    filePeriod = `Bulanan_${String(m).padStart(2,"0")}-${y}`;
+  } else if (period === "yearly") {
+    const y = $("report-year")?.value || new Date().getFullYear();
+    title = "LAPORAN PENJUALAN TAHUNAN STUDIO TEA";
+    periodText = `Tahun ${y}`;
+    filePeriod = `Tahun_${y}`;
+  } else if (period === "range") {
+    const from = $("report-from")?.value || "";
+    const to = $("report-to")?.value || "";
+    title = "LAPORAN PENJUALAN PERIODE TERTENTU STUDIO TEA";
+    periodText = (from && to) ? `${formatDateIdLong(from)} s/d ${formatDateIdLong(to)}` : "Rentang tanggal";
+    filePeriod = (from && to) ? `${formatDateIdShort(from)}_sd_${formatDateIdShort(to)}` : "Periode_Tertentu";
   }
-  if (typeof XLSX === "undefined") {
-    alert(
-      "Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman."
-    );
-    return;
+  return { period, title, periodText, filePeriod, range };
+}
+
+function getReportSessionMeta() {
+  const sessionFilter = $("report-session") ? $("report-session").value : "Semua";
+  const numberMap = sessionNumberMap();
+  if (sessionFilter === "__NO_SESSION__") {
+    return { mode:"no_session", label:"Tanpa Sesi (transaksi historis/import tanpa sesi)", filePart:"Tanpa_Sesi", session:null, sessionNo:null };
   }
-  try {
-    const summary = tx.map((t) => ({
-      "Tanggal Transaksi": transactionDate(t),
-      "Waktu Transaksi": transactionTime(t) || "—",
-      "Tanggal Input": formatDateTime(transactionInputAt(t)),
-      "ID Transaksi": t.id,
-      "Jumlah Jenis Menu": (t.items || []).length,
-      "Total Kuantitas": (t.items || []).reduce(
-        (sum, item) => sum + (Number(item.qty) || 0),
-        0
-      ),
-      "Total Pembayaran": Number(t.total) || 0,
-      "Metode Pembayaran": t.payment || "",
-      Sumber: sourceLabel(transactionSource(t)),
-      Catatan: t.note || "",
-      Status: t.status || "BERHASIL",
-    }));
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.json_to_sheet(detail),
-      "Detail Penjualan"
-    );
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.json_to_sheet(summary),
-      "Ringkasan Transaksi"
-    );
-    XLSX.utils.book_append_sheet(
-      workbook,
-      XLSX.utils.json_to_sheet(aprioriRows(tx)),
-      "Apriori"
-    );
-    XLSX.writeFile(workbook, `Laporan_Studio_Tea_${dateKey(new Date())}.xlsx`);
-    toast("File laporan Excel berhasil dibuat");
-  } catch {
-    alert(
-      "Gagal membuat file Excel. Coba muat ulang halaman lalu ekspor kembali."
-    );
+  if (sessionFilter === "Semua") {
+    return { mode:"all", label:"Semua Sesi (sesuai filter aktif)", filePart:"", session:null, sessionNo:null };
   }
-};
+  const sess = sessionById(sessionFilter);
+  if (!sess) return { mode:"all", label:"Semua Sesi (sesuai filter aktif)", filePart:"", session:null, sessionNo:null };
+  const no = numberMap.get(sess.id);
+  const noLabel = no ? `Sesi ${no}` : `Sesi (${sess.id})`;
+  const status = sess.status === "open" ? "Aktif (belum ditutup)" : "Ditutup";
+  const start = sess.startedAt ? formatDateTimeIdLong(sess.startedAt) : "-";
+  const end = sess.closedAt ? formatDateTimeIdLong(sess.closedAt) : "Belum ditutup";
+  const label = `${noLabel} | ID: ${sess.id} | Mulai: ${start} | Selesai: ${end} | Status: ${status}`;
+  let filePart = no ? `Sesi_${no}` : safeFileNamePart(sess.id);
+  if (sess.startedAt) {
+    const sd = formatDateIdShort(dateKey(sess.startedAt));
+    const st = formatTimeDotFromIso(sess.startedAt);
+    if (sess.closedAt) {
+      const ed = formatDateIdShort(dateKey(sess.closedAt));
+      const et = formatTimeDotFromIso(sess.closedAt);
+      filePart = `${filePart}_${sd}_${st}_sd_${ed}_${et}`;
+    } else {
+      filePart = `${filePart}_${sd}_Mulai_${st}`;
+    }
+  }
+  return { mode:"single", label, filePart, session:sess, sessionNo:no };
+}
+
+function buildExportFilename(periodMeta, sessionMeta) {
+  let name = "Laporan_Studio_Tea";
+  if (sessionMeta.mode === "single") {
+    name = `Laporan_Studio_Tea_${sessionMeta.filePart}`;
+  } else if (sessionMeta.mode === "no_session") {
+    name = `Laporan_Studio_Tea_Tanpa_Sesi_${periodMeta.filePeriod}`;
+  } else {
+    name = `Laporan_Studio_Tea_${periodMeta.filePeriod}`;
+  }
+  name = safeFileNamePart(name).replace(/_+/g,"_");
+  if (name.length > 150) name = name.slice(0,150);
+  return `${name}.xlsx`;
+}
+
+function xlsxSetCell(ws, r, c, value, style) {
+  const addr = XLSX.utils.encode_cell({r,c});
+  const cell = { v: value == null ? "" : value };
+  if (typeof cell.v === "number") cell.t = "n";
+  else if (typeof cell.v === "boolean") cell.t = "b";
+  else cell.t = "s";
+  if (style) cell.s = style;
+  ws[addr] = cell;
+}
+function xlsxApplyRef(ws, rows, cols) {
+  ws["!ref"] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:Math.max(0,rows-1), c:Math.max(0,cols-1)}});
+}
+function xlsxStyleHeader() {
+  return { font:{bold:true,color:{rgb:"FFFFFF"}}, fill:{fgColor:{rgb:"1F5E43"}}, alignment:{vertical:"center",horizontal:"center",wrapText:true}, border:{top:{style:"thin",color:{rgb:"D7E5DD"}},bottom:{style:"thin",color:{rgb:"D7E5DD"}},left:{style:"thin",color:{rgb:"D7E5DD"}},right:{style:"thin",color:{rgb:"D7E5DD"}}} };
+}
+function xlsxStyleTitle() { return { font:{bold:true,sz:16,color:{rgb:"1F5E43"}}, alignment:{vertical:"center"} }; }
+function xlsxStyleSub() { return { font:{sz:10,color:{rgb:"5F6F68"}}, alignment:{vertical:"center"} }; }
+function xlsxStyleLabel() { return { font:{bold:true,color:{rgb:"24312C"}}, fill:{fgColor:{rgb:"F5FAF7"}}, border:{top:{style:"thin",color:{rgb:"DCE8E2"}},bottom:{style:"thin",color:{rgb:"DCE8E2"}},left:{style:"thin",color:{rgb:"DCE8E2"}},right:{style:"thin",color:{rgb:"DCE8E2"}}} }; }
+function xlsxStyleValue() { return { font:{color:{rgb:"24312C"}}, border:{top:{style:"thin",color:{rgb:"DCE8E2"}},bottom:{style:"thin",color:{rgb:"DCE8E2"}},left:{style:"thin",color:{rgb:"DCE8E2"}},right:{style:"thin",color:{rgb:"DCE8E2"}}} }; }
+function xlsxStyleTotal() { return { font:{bold:true,color:{rgb:"24312C"}}, fill:{fgColor:{rgb:"EDF7F1"}}, border:{top:{style:"thin",color:{rgb:"BFD8CB"}},bottom:{style:"thin",color:{rgb:"BFD8CB"}},left:{style:"thin",color:{rgb:"BFD8CB"}},right:{style:"thin",color:{rgb:"BFD8CB"}}} }; }
+function xlsxStyleMoney() { return { font:{color:{rgb:"24312C"}}, numFmt:'"Rp" #,##0', alignment:{horizontal:"right"}, border:{top:{style:"thin",color:{rgb:"DCE8E2"}},bottom:{style:"thin",color:{rgb:"DCE8E2"}},left:{style:"thin",color:{rgb:"DCE8E2"}},right:{style:"thin",color:{rgb:"DCE8E2"}}} }; }
+function xlsxStyleMoneyTotal() { return { font:{bold:true,color:{rgb:"24312C"}}, fill:{fgColor:{rgb:"EDF7F1"}}, numFmt:'"Rp" #,##0', alignment:{horizontal:"right"}, border:{top:{style:"thin",color:{rgb:"BFD8CB"}},bottom:{style:"thin",color:{rgb:"BFD8CB"}},left:{style:"thin",color:{rgb:"BFD8CB"}},right:{style:"thin",color:{rgb:"BFD8CB"}}} }; }
+function xlsxStyleInt() { return { font:{color:{rgb:"24312C"}}, numFmt:'0', alignment:{horizontal:"right"}, border:{top:{style:"thin",color:{rgb:"DCE8E2"}},bottom:{style:"thin",color:{rgb:"DCE8E2"}},left:{style:"thin",color:{rgb:"DCE8E2"}},right:{style:"thin",color:{rgb:"DCE8E2"}}} }; }
+function xlsxStyleIntTotal() { return { font:{bold:true,color:{rgb:"24312C"}}, fill:{fgColor:{rgb:"EDF7F1"}}, numFmt:'0', alignment:{horizontal:"right"}, border:{top:{style:"thin",color:{rgb:"BFD8CB"}},bottom:{style:"thin",color:{rgb:"BFD8CB"}},left:{style:"thin",color:{rgb:"BFD8CB"}},right:{style:"thin",color:{rgb:"BFD8CB"}}} }; }
+
+function buildStyledDataSheet(rows, headerOrder) {
+  const ws = {};
+  const headers = headerOrder && headerOrder.length ? headerOrder : Object.keys(rows[0] || {});
+  headers.forEach((h, c) => xlsxSetCell(ws, 0, c, h, xlsxStyleHeader()));
+  rows.forEach((row, idx) => {
+    const r = idx + 1;
+    headers.forEach((h, c) => {
+      const v = row[h];
+      let style = xlsxStyleValue();
+      const isMoney = ["Harga","Subtotal","Total Pembayaran"].includes(h);
+      const isInt = ["Jumlah","Jumlah Item Unik","Total Kuantitas"].includes(h);
+      if (typeof v === "number" && isMoney) style = xlsxStyleMoney();
+      else if (typeof v === "number" && isInt) style = xlsxStyleInt();
+      else if (typeof v === "number") style = xlsxStyleInt();
+      xlsxSetCell(ws, r, c, v == null ? "" : v, style);
+    });
+  });
+  xlsxApplyRef(ws, Math.max(1, rows.length + 1), Math.max(1, headers.length));
+  ws["!cols"] = headers.map((h) => ({ wch: Math.min(36, Math.max(12, h.length + 2)) }));
+  ws["!autofilter"] = { ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:Math.max(0, rows.length), c:Math.max(0, headers.length-1)}}) };
+  ws["!freeze"] = { xSplit: 0, ySplit: 1, topLeftCell: "A2", activePane: "bottomLeft", state: "frozen" };
+  return ws;
+}
+
+function buildRingkasanPenjualanSheet(periodMeta, sessionMeta, tx) {
+  const ws = {};
+  const totalRevenue = tx.reduce((s,t)=>s + (Number(t.total)||0), 0);
+  const totalTx = tx.length;
+  const totalQty = tx.reduce((s,t)=>s + (t.items||[]).reduce((a,i)=>a + (Number(i.qty)||0),0), 0);
+  const cashTx = tx.filter(t=>t.payment==="Cash");
+  const qrisTx = tx.filter(t=>t.payment==="QRIS");
+  const cashTotal = cashTx.reduce((s,t)=>s + (Number(t.total)||0),0);
+  const qrisTotal = qrisTx.reduce((s,t)=>s + (Number(t.total)||0),0);
+
+  xlsxSetCell(ws,0,0, periodMeta.title, xlsxStyleTitle());
+  xlsxSetCell(ws,1,0,"Studio Tea POS — Ringkasan Penjualan", xlsxStyleSub());
+  xlsxSetCell(ws,2,0,`Periode: ${periodMeta.periodText}`, xlsxStyleSub());
+  xlsxSetCell(ws,3,0,`Filter sesi: ${sessionMeta.label}`, xlsxStyleSub());
+  xlsxSetCell(ws,4,0,`Diekspor pada: ${formatDateTimeIdLong(new Date().toISOString())}`, xlsxStyleSub());
+
+  const infoRows = [
+    ["Total Pendapatan", totalRevenue, "money"],
+    ["Jumlah Transaksi", totalTx, "int"],
+    ["Total Produk Terjual (qty)", totalQty, "int"],
+    ["Total Pembayaran Cash", cashTotal, "money"],
+    ["Total Pembayaran QRIS", qrisTotal, "money"],
+  ];
+  const startInfo = 6;
+  xlsxSetCell(ws,startInfo,0,"Metrik",xlsxStyleHeader());
+  xlsxSetCell(ws,startInfo,1,"Nilai",xlsxStyleHeader());
+  infoRows.forEach((row, i) => {
+    const r = startInfo + 1 + i;
+    xlsxSetCell(ws,r,0,row[0], i===0 ? xlsxStyleTotal() : xlsxStyleLabel());
+    if (row[2]==="money") xlsxSetCell(ws,r,1,row[1], i===0?xlsxStyleMoneyTotal():xlsxStyleMoney());
+    else xlsxSetCell(ws,r,1,row[1], i===0?xlsxStyleIntTotal():xlsxStyleInt());
+  });
+
+  const payStart = startInfo + infoRows.length + 3;
+  xlsxSetCell(ws,payStart,0,"Ringkasan Metode Pembayaran", xlsxStyleSub());
+  const payHeaderR = payStart + 1;
+  ["Metode Pembayaran","Jumlah Transaksi","Total Penjualan"].forEach((h,c)=>xlsxSetCell(ws,payHeaderR,c,h,xlsxStyleHeader()));
+  const payRows = [
+    ["Cash", cashTx.length, cashTotal],
+    ["QRIS", qrisTx.length, qrisTotal],
+    ["Total", totalTx, totalRevenue],
+  ];
+  payRows.forEach((row,i)=>{
+    const r = payHeaderR + 1 + i;
+    const isTotal = row[0] === "Total";
+    xlsxSetCell(ws,r,0,row[0], isTotal ? xlsxStyleTotal() : xlsxStyleLabel());
+    xlsxSetCell(ws,r,1,row[1], isTotal ? xlsxStyleIntTotal() : xlsxStyleInt());
+    xlsxSetCell(ws,r,2,row[2], isTotal ? xlsxStyleMoneyTotal() : xlsxStyleMoney());
+  });
+
+  xlsxApplyRef(ws, payHeaderR + 1 + payRows.length, 3);
+  ws["!cols"] = [{wch:34},{wch:20},{wch:22}];
+  ws["!merges"] = [
+    {s:{r:0,c:0},e:{r:0,c:2}},
+    {s:{r:1,c:0},e:{r:1,c:2}},
+    {s:{r:2,c:0},e:{r:2,c:2}},
+    {s:{r:3,c:0},e:{r:3,c:2}},
+    {s:{r:4,c:0},e:{r:4,c:2}},
+    {s:{r:payStart,c:0},e:{r:payStart,c:2}},
+  ];
+  ws["!freeze"] = { xSplit:0, ySplit:payHeaderR+1, topLeftCell:`A${payHeaderR+2}`, activePane:"bottomLeft", state:"frozen" };
+  return ws;
+}
+
+const exportExcelBtn = $("export-excel");
+
+if (exportExcelBtn) {
+  exportExcelBtn.onclick = () => {
+    const tx = filteredTransactions();
+    const detail = flattenSales(tx);
+
+    if (!detail.length) {
+      alert("Belum ada data transaksi untuk diekspor pada filter ini.");
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      alert("Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
+      return;
+    }
+
+    try {
+      const periodMeta = getReportPeriodMeta();
+      const sessionMeta = getReportSessionMeta();
+      const summary = tx.map((t) => ({
+        "Tanggal Transaksi": transactionDate(t),
+        "Waktu Transaksi": transactionTime(t) || "—",
+        "Tanggal Input": formatDateTime(transactionInputAt(t)),
+        "ID Transaksi": t.id,
+        "Jumlah Item Unik": (t.items || []).length,
+        "Total Kuantitas": (t.items || []).reduce(
+          (s, i) => s + (Number(i.qty) || 0), 0
+        ),
+        "Total Pembayaran": Number(t.total) || 0,
+        "Metode Pembayaran": t.payment || "",
+        Sumber: sourceLabel(transactionSource(t)),
+        Sesi: t.sessionId || "Tanpa sesi",
+        Catatan: t.note || "",
+      }));
+      const apriori = aprioriRows(tx);
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = buildRingkasanPenjualanSheet(periodMeta, sessionMeta, tx);
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Ringkasan Penjualan");
+
+      const wsDetail = buildStyledDataSheet(detail, ["Tanggal Transaksi","Waktu Transaksi","Tanggal Input","ID Transaksi","Nama Menu","Kategori","Size","Suhu","Jumlah","Harga","Subtotal","Metode Pembayaran","Sumber","Catatan"]);
+      XLSX.utils.book_append_sheet(wb, wsDetail, "Detail Penjualan");
+
+      const wsTx = buildStyledDataSheet(summary, ["Tanggal Transaksi","Waktu Transaksi","Tanggal Input","ID Transaksi","Jumlah Item Unik","Total Kuantitas","Total Pembayaran","Metode Pembayaran","Sumber","Sesi","Catatan"]);
+      XLSX.utils.book_append_sheet(wb, wsTx, "Ringkasan Transaksi");
+
+      const wsApriori = buildStyledDataSheet(apriori, ["Tanggal Transaksi","ID Transaksi","Itemset","Jumlah Item Unik","Total Kuantitas","Total Pembayaran","Metode Pembayaran","Sumber"]);
+      XLSX.utils.book_append_sheet(wb, wsApriori, "Apriori");
+
+      const filename = buildExportFilename(periodMeta, sessionMeta);
+      XLSX.writeFile(wb, filename);
+      toast("Export Excel berhasil diunduh");
+    } catch (error) {
+      console.error(error);
+      alert("Gagal membuat file Excel. Coba muat ulang halaman lalu ekspor kembali.");
+    }
+  };
+}
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -3714,7 +4166,7 @@ function downloadBlob(blob, filename) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
-
+if ($("backup-data")) $("backup-data").onclick = () => {
 $("backup-data").onclick = () => {
   try {
     const payload = {
@@ -3733,14 +4185,21 @@ $("backup-data").onclick = () => {
     alert("Backup gagal dibuat. Coba lagi atau periksa izin unduhan browser.");
   }
 };
-
+};
 /* ---------- Inisialisasi ---------- */
 
-document.addEventListener("click", (event) => {
-  const closeButton = event.target.closest("[data-close]");
-  if (!closeButton) return;
-  const dialog = $(closeButton.dataset.close);
-  if (dialog && typeof dialog.close === "function") dialog.close();
+document.querySelectorAll("[data-close]").forEach((button) => {
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const dialogId = button.dataset.close;
+    const dialog = document.getElementById(dialogId);
+
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+  });
 });
 
 updateReportPeriodFields();

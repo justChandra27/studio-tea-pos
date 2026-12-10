@@ -1631,6 +1631,7 @@ select:focus {
 }
 
 .filter-field.grow { flex: 1 1 180px; }
+.filter-field-session { flex: 1 1 280px; min-width: 220px; }
 
 .filter-field input,
 .filter-field select {
@@ -1644,6 +1645,9 @@ select:focus {
   font-size: 11px;
   outline: none;
 }
+
+.filter-field select { text-overflow: ellipsis; }
+#report-period-hint { margin: -4px 0 14px; }
 
 .filter-bar .pill { margin-left: auto; }
 
@@ -1920,6 +1924,7 @@ td code { font-family: Consolas, monospace; font-size: 9.5px; }
   .filter-field { flex: 1 1 calc(50% - 8px); }
 
   .filter-field.grow { flex-basis: 100%; }
+  .filter-field-session { flex: 1 1 100%; min-width: 0; }
 
   .filter-bar .pill { margin-left: 0; }
 
@@ -1959,7 +1964,9 @@ td code { font-family: Consolas, monospace; font-size: 9.5px; }
 .status-closed { background:#f3e7df; color:#8a4b2f; }
 .apriori-controls { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; margin:10px 0 12px; }
 .apriori-controls .filter-field { min-width:160px; }
-.apriori-grid { display:grid; grid-template-columns:1fr; gap:16px; }
-@media (min-width: 1100px){ .apriori-grid { grid-template-columns:1fr 1fr; } }
+.apriori-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
+.apriori-grid > div { min-width:0; max-width:100%; }
+.apriori-grid .table-wrap { width:100%; }
+@media (min-width: 1100px){ .apriori-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 #session-pos-banner { margin: 10px 0 14px; }
 .session-note { margin-top:12px; }
