@@ -1970,3 +1970,669 @@ td code { font-family: Consolas, monospace; font-size: 9.5px; }
 @media (min-width: 1100px){ .apriori-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 #session-pos-banner { margin: 10px 0 14px; }
 .session-note { margin-top:12px; }
+
+/* =========================================================
+   FITUR BARU — Kalender Penjualan, tabel Bootstrap-style,
+   edit transaksi, dan log perubahan
+   ========================================================= */
+
+/* ---------- Reusable Bootstrap-style table ---------- */
+
+.bt-table { display: block; min-width: 0; }
+
+.bt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.bt-length,
+.bt-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6f7d74;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.bt-length select,
+.bt-search input {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  outline: none;
+}
+
+.bt-length select { width: 74px; }
+.bt-search input { width: min(230px, 52vw); }
+
+.bt-length select:focus,
+.bt-search input:focus {
+  border-color: #79a18d;
+  box-shadow: 0 0 0 3px #eaf3ed;
+}
+
+.bt-total-label {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #eef4ef;
+  color: #557465;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.bt-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid #dfe8e2;
+  border-radius: 10px;
+  background: #fff;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.bt-table table {
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.bt-table thead th {
+  padding: 11px 12px;
+  border-bottom: 2px solid #cbdad1;
+  background: #f3f7f4;
+  color: #3f564b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .65px;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.bt-table thead th.align-right { text-align: right; }
+.bt-table thead th.align-center { text-align: center; }
+
+.bt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+}
+
+.bt-sort:hover { color: var(--green); }
+.bt-sort.sorted { color: var(--green); }
+
+.bt-sort-arrow {
+  color: #9daba3;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.bt-sort.sorted .bt-sort-arrow { color: var(--green); }
+
+.bt-table tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #edf1ee;
+  color: #46564e;
+  font-size: 11px;
+  vertical-align: top;
+}
+
+.bt-table tbody tr:last-child td { border-bottom: 0; }
+.bt-table tbody tr:hover td { background: #f8fbf9; }
+.bt-table tbody tr.bt-row-muted td { background: #fbfbfa; color: #8e9a93; }
+.bt-table tbody tr.bt-row-total td {
+  background: #edf7f1;
+  border-top: 2px solid #bfd8cb;
+  font-weight: 700;
+}
+
+.bt-table td.align-right { text-align: right; }
+.bt-table td.align-center { text-align: center; }
+
+.bt-empty {
+  padding: 30px 16px !important;
+  color: #98a39c !important;
+  font-size: 11px;
+  text-align: center !important;
+}
+
+.bt-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.bt-info {
+  color: #7c8a82;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.bt-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bt-page-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #52635a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.bt-page-btn:hover:not(:disabled) { border-color: #9bbaa9; background: #f2f8f4; }
+.bt-page-btn.active { border-color: var(--green); background: var(--green); color: #fff; }
+.bt-page-btn:disabled { opacity: .38; cursor: not-allowed; }
+
+.bt-session-note { color: #8d9991; font-size: 9.5px; }
+
+/* ---------- Kalender penjualan ---------- */
+
+.calendar-panel { overflow: hidden; }
+
+.calendar-heading { align-items: flex-start; }
+
+.calendar-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fafcfb;
+}
+
+.calendar-nav strong {
+  min-width: 132px;
+  padding: 0 4px;
+  color: var(--green);
+  font: 800 11px Manrope, sans-serif;
+  letter-spacing: .4px;
+  text-align: center;
+}
+
+.calendar-nav-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #eaf2ed;
+  color: var(--green);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background .18s;
+}
+
+.calendar-nav-btn:hover { background: #d9e9df; }
+
+.calendar-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin: 2px 0 13px;
+}
+
+.calendar-stat {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafcfb;
+}
+
+.calendar-stat span {
+  display: block;
+  color: #7d8b83;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .25px;
+  line-height: 1.35;
+}
+
+.calendar-stat strong {
+  display: block;
+  margin-top: 5px;
+  color: #243a30;
+  font: 800 16px Manrope, sans-serif;
+  letter-spacing: -.35px;
+  overflow-wrap: anywhere;
+}
+
+.calendar-stat.highlight {
+  border-color: #cfe1d6;
+  background: linear-gradient(145deg, #edf6f0, #f7fbf8);
+}
+
+.calendar-stat.highlight strong { color: var(--green); }
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fbfdfb;
+}
+
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #748179;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid #d6e0da;
+  flex: 0 0 auto;
+}
+
+.legend-swatch.high { background: #1f5e43; border-color: #1f5e43; }
+.legend-swatch.mid { background: #8fc6a6; border-color: #8fc6a6; }
+.legend-swatch.low { background: #e3f2e8; border-color: #cfe6d9; }
+.legend-swatch.none { background: #f1f4f2; }
+.legend-swatch.future { background: #fff; border-style: dashed; }
+
+.calendar-grid-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  gap: 6px;
+  min-width: 680px;
+  margin-bottom: 6px;
+}
+
+.calendar-weekdays span {
+  padding: 7px 4px;
+  color: #7c8a82;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.sales-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  gap: 6px;
+  min-width: 680px;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 91px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #46564e;
+  text-align: left;
+  transition: box-shadow .16s, transform .16s, border-color .16s;
+}
+
+.cal-day:not(.cal-day-empty):hover {
+  border-color: #8fb39d;
+  box-shadow: 0 5px 14px #173f3512;
+  transform: translateY(-1px);
+}
+
+.cal-day-empty {
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.cal-day-num { font: 800 12px Manrope, sans-serif; line-height: 1; }
+
+.cal-day-value {
+  font: 700 11px Manrope, sans-serif;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cal-day-meta {
+  margin-top: auto;
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  opacity: .88;
+  overflow-wrap: anywhere;
+}
+
+.cal-day.cal-high { border-color: #1f5e43; background: #1f5e43; color: #fff; }
+.cal-day.cal-mid { border-color: #8fc6a6; background: #8fc6a6; color: #143b2d; }
+.cal-day.cal-low { border-color: #cfe6d9; background: #e3f2e8; color: #20523c; }
+.cal-day.cal-none { border-color: #e7ece8; background: #f6f8f6; color: #8a978f; }
+.cal-day.cal-none .cal-day-value { color: #a3aea7; }
+
+.cal-day.cal-future {
+  border-style: dashed;
+  opacity: .74;
+}
+
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--gold); }
+
+.cal-day.selected {
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 3px #173f352e;
+}
+
+.calendar-day-detail {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #dbe5df;
+}
+
+.calendar-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.calendar-detail-title h4 {
+  margin: 0;
+  font: 800 14px Manrope, sans-serif;
+  color: #243a30;
+}
+
+.calendar-detail-title span { color: #8d9991; font-size: 10px; }
+
+.calendar-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.calendar-detail-summary div {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafcfb;
+}
+
+.calendar-detail-summary span {
+  display: block;
+  color: #8d9991;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .25px;
+  text-transform: uppercase;
+}
+
+.calendar-detail-summary strong {
+  display: block;
+  margin-top: 3px;
+  font: 800 14px Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.calendar-detail-table { margin-bottom: 10px; }
+
+.calendar-session-tx {
+  margin-top: 10px;
+  padding: 11px;
+  border: 1px solid #d9e6df;
+  border-radius: 9px;
+  background: #fbfdfb;
+}
+
+.calendar-session-tx h4 { margin: 0 0 8px; font: 700 12px Manrope, sans-serif; }
+
+/* ---------- Edit transaksi ---------- */
+
+.wide-modal { width: min(920px, calc(100vw - 24px)); }
+
+.edit-items-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 9px;
+}
+
+.edit-items-head strong { display: block; font: 700 12px Manrope, sans-serif; }
+
+.edit-items-head small {
+  display: block;
+  margin-top: 3px;
+  color: #8d9991;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.edit-items { display: grid; gap: 8px; }
+
+.edit-item-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.5fr) minmax(120px, 1fr) 72px minmax(88px, .7fr) minmax(96px, .8fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fbfcfb;
+}
+
+.edit-item-row label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #748179;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.edit-item-row select,
+.edit-item-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 10.5px;
+  outline: none;
+}
+
+.edit-item-price,
+.edit-item-subtotal {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #748179;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.edit-item-price strong,
+.edit-item-subtotal strong {
+  padding: 8px 0;
+  color: #263a31;
+  font: 700 10.5px Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.edit-item-subtotal strong { color: var(--green); }
+
+.edit-item-row .danger-btn { align-self: end; }
+
+.edit-empty {
+  padding: 20px 12px;
+  border: 1px dashed #c9d8d0;
+  border-radius: 9px;
+  color: #8d9991;
+  font-size: 10px;
+  text-align: center;
+}
+
+.log-entry {
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fafcfb;
+}
+
+.log-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.log-entry-head strong { font: 700 11px Manrope, sans-serif; }
+.log-entry-head span { color: #8d9991; font-size: 9px; }
+.log-entry p { margin: 0; color: #5f7067; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.log-entry p + p { margin-top: 4px; }
+.log-entry .log-before { color: #8a6a2f; }
+.log-entry .log-after { color: #2f6b45; }
+
+.log-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin-left: 5px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: #f2f4fb;
+  color: #4f648f;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .calendar-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .edit-item-row { grid-template-columns: minmax(150px, 1.4fr) minmax(120px, 1fr) 68px minmax(84px, .7fr) minmax(92px, .8fr); }
+  .edit-item-row .danger-btn { grid-column: 1 / -1; justify-self: end; }
+}
+
+@media (max-width: 700px) {
+  .calendar-heading { align-items: stretch; }
+  .calendar-head-actions { width: 100%; justify-content: space-between; }
+  .calendar-head-actions .primary-btn { flex: 1 1 100%; }
+  .calendar-nav { flex: 1 1 100%; justify-content: space-between; }
+  .calendar-nav strong { min-width: 0; flex: 1 1 auto; }
+  .calendar-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calendar-stat strong { font-size: 14px; }
+  .calendar-detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calendar-weekdays,
+  .sales-calendar { min-width: 640px; }
+  .bt-toolbar { align-items: stretch; }
+  .bt-length,
+  .bt-search { flex: 1 1 100%; justify-content: space-between; }
+  .bt-search input { width: 100%; }
+  .bt-footer { align-items: stretch; }
+  .bt-info { flex: 1 1 100%; }
+  .bt-pager { width: 100%; justify-content: center; }
+  .edit-item-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edit-item-row label:first-child,
+  .edit-item-row label:nth-child(2),
+  .edit-item-row .danger-btn { grid-column: 1 / -1; }
+  .edit-item-price,
+  .edit-item-subtotal { padding-top: 2px; }
+  .wide-modal { width: calc(100vw - 16px); }
+}
+
+@media (max-width: 480px) {
+  .calendar-summary { gap: 7px; }
+  .calendar-stat { padding: 9px 10px; }
+  .calendar-stat span { font-size: 8px; }
+  .calendar-stat strong { font-size: 13px; }
+  .calendar-weekdays,
+  .sales-calendar { min-width: 600px; }
+  .cal-day { min-height: 84px; padding: 8px; }
+  .cal-day-value { font-size: 10px; }
+  .cal-day-meta { font-size: 8px; }
+}
+
+/* ---------- Aksi baris riwayat & tabel detail kalender ---------- */
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.row-actions .log-btn { margin-left: 0; }
+
+.table-wrap td.align-right { text-align: right; }
+.table-wrap td.align-center { text-align: center; }
+.table-wrap th.align-right { text-align: right; }
+.table-wrap th.align-center { text-align: center; }
+
+.bt-no {
+  display: inline-block;
+  min-width: 18px;
+  color: #6b7a72;
+  font-weight: 700;
+}
+

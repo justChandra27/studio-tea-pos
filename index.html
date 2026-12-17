@@ -154,11 +154,12 @@
       </section>
 
       <section class="page" id="page-import">
-        <div class="section-toolbar"><div><h3>Import Transaksi Excel</h3><p>Masukkan transaksi terdahulu secara massal. Data disimpan hanya setelah dikonfirmasi.</p></div><button class="secondary-btn" id="download-template">↓ Unduh Template</button></div>
+        <div class="section-toolbar"><div><h3>Import Transaksi Excel</h3><p>Masukkan transaksi terdahulu secara massal. Mendukung impor sesi operasional historis (sheet Sesi) dan transaksi (sheet Transaksi). Data disimpan hanya setelah dikonfirmasi.</p></div><button class="secondary-btn" id="download-template">↓ Unduh Template</button></div>
         <div class="panel">
-          <div class="panel-heading"><div><h3>1. Unggah file Excel</h3><p>Format .xlsx / .xls. Satu baris = satu item; ID transaksi yang sama digabung menjadi satu transaksi.</p></div></div>
+          <div class="panel-heading"><div><h3>1. Unggah file Excel</h3><p>Format .xlsx / .xls. Bisa 1 sheet (transaksi saja) atau beberapa sheet (Sesi + Transaksi). Satu baris = satu item; ID transaksi yang sama digabung.</p></div></div>
           <input type="file" id="import-file" class="file-input" accept=".xlsx,.xls">
-          <div class="hint-box" id="import-status">Belum ada file dipilih. Unduh template agar nama kolom sesuai.</div>
+          <div class="hint-box" id="import-status">Belum ada file dipilih. Unduh template agar nama kolom sesuai. Untuk sesi historis, isi sheet Sesi dan kolom ID Sesi pada transaksi.</div>
+          <div class="hint-box" id="import-decision" hidden></div>
           <div id="import-preview"></div>
           <label class="check-line" id="skip-duplicates-wrap" hidden><input type="checkbox" id="skip-duplicates"> Lewati ID transaksi yang sudah ada. Data lama tidak akan ditimpa.</label>
           <div class="modal-actions" id="import-actions" hidden>
@@ -178,7 +179,7 @@
       </section>
 
       <section class="page" id="page-sales">
-        <div class="section-toolbar"><div><h3>Laporan penjualan</h3><p>Laporan memakai tanggal transaksi sebenarnya, bukan tanggal input.</p></div><button class="primary-btn" id="export-excel">↓ Export Excel</button></div>
+        <div class="section-toolbar"><div><h3>Laporan penjualan</h3><p>Laporan memakai tanggal operasional (tanggal sesi dibuka). Tanggal/waktu transaksi asli tetap ditampilkan pada detail.</p></div><button class="primary-btn" id="export-excel">↓ Export Excel</button></div>
         <div class="export-banner"><div class="export-icon">⇩</div><div><strong>Dataset siap diolah</strong><p>File Excel berisi sheet Detail Penjualan, Ringkasan Transaksi, dan Apriori. Satu ID transaksi menjadi satu baris pada sheet Apriori.</p></div></div>
         <div class="filter-bar">
           <label class="filter-field">Periode<select id="report-period"><option value="all">Semua Periode</option><option value="today">Hari Ini</option><option value="yesterday">Kemarin</option><option value="last7">7 Hari Terakhir</option><option value="this_month">Bulan Ini</option><option value="daily">Harian</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option><option value="range">Rentang Tanggal</option></select></label>
@@ -198,11 +199,39 @@
           <article class="stat-card"><div class="stat-label">Total omzet</div><strong id="sales-revenue">Rp0</strong><small>Akumulasi transaksi aktif</small></article>
           <article class="stat-card"><div class="stat-label">Cash / QRIS</div><strong id="sales-cash-qris">Rp0 / Rp0</strong><small id="sales-cash-qris-note">Total per metode</small></article>
         </div>
-        <div class="panel">
-          <div class="panel-heading"><div><h3>Laporan per sesi operasional</h3><p>Ringkasan sesi mengikuti filter laporan yang dipilih.</p></div></div>
-          <div id="session-report" class="table-wrap"></div>
+        <div class="panel calendar-panel">
+          <div class="panel-heading calendar-heading">
+            <div>
+              <h3>Kalender Penjualan</h3>
+              <p>Rekap pemasukan berdasarkan tanggal operasional (tanggal sesi dibuka), bukan tanggal kalender transaksi.</p>
+            </div>
+            <div class="calendar-head-actions">
+              <div class="calendar-nav">
+                <button type="button" class="calendar-nav-btn" id="calendar-prev">‹</button>
+                <strong id="calendar-month-label">DESEMBER 2026</strong>
+                <button type="button" class="calendar-nav-btn" id="calendar-next">›</button>
+              </div>
+              <button type="button" class="primary-btn" id="export-monthly">↓ Export Rekap Pemasukan</button>
+            </div>
+          </div>
+          <div id="calendar-summary" class="calendar-summary"></div>
+          <div class="calendar-legend" id="calendar-legend"></div>
+          <div class="calendar-grid-wrap">
+            <div class="calendar-weekdays">
+              <span>Senin</span><span>Selasa</span><span>Rabu</span><span>Kamis</span><span>Jumat</span><span>Sabtu</span><span>Minggu</span>
+            </div>
+            <div id="sales-calendar" class="sales-calendar"></div>
+          </div>
+          <div id="calendar-no-session-note" class="hint-box warn" hidden></div>
+          <div id="calendar-day-detail" class="calendar-day-detail">
+            <div class="hint-box">Pilih tanggal pada kalender untuk melihat rekap harian dan daftar sesi operasional.</div>
+          </div>
         </div>
-        <div class="panel"><div class="panel-heading"><div><h3>Pratinjau detail penjualan</h3><p>Kolom utama untuk pengolahan dataset Apriori</p></div><span class="pill">Preview 10 baris</span></div><div id="sales-preview" class="table-wrap"></div></div>
+        <div class="panel">
+          <div class="panel-heading"><div><h3>Laporan per sesi operasional</h3><p>Ringkasan sesi mengikuti filter laporan yang dipilih. Pagination hanya membatasi baris yang tampil, bukan sumber perhitungan.</p></div></div>
+          <div id="session-report"></div>
+        </div>
+        <div class="panel"><div class="panel-heading"><div><h3>Pratinjau detail penjualan</h3><p>Seluruh baris item sesuai filter laporan. Gunakan pencarian, sorting, dan pagination tabel.</p></div><span class="pill">Data lengkap terpaginasi</span></div><div id="sales-preview"></div></div>
         <div class="panel">
           <div class="panel-heading"><div><h3>Analisis Apriori</h3><p>Dihitung dari transaksi valid (bukan dibatalkan) sesuai filter laporan.</p></div><span class="pill" id="apriori-meta">0 transaksi</span></div>
           <div class="apriori-controls">
@@ -282,7 +311,44 @@
       <input type="hidden" id="variant-menu-id"><div class="form-subtitle">Pilih varian tersedia</div><div id="variant-options" class="variant-options"></div><div class="variant-price" id="variant-price">Rp0</div><div class="modal-actions"><button type="button" class="secondary-btn" data-close="variant-dialog">Batal</button><button type="submit" class="primary-btn">Tambah ke Pesanan</button></div>
     </form>
   </dialog>
+  <dialog id="edit-transaction-dialog" class="modal wide-modal">
+    <form id="edit-transaction-form" method="dialog">
+      <div class="modal-head">
+        <div><p class="eyebrow">KOREKSI TRANSAKSI</p><h2>Edit Transaksi</h2></div>
+        <button type="button" class="icon-btn" data-close="edit-transaction-dialog">×</button>
+      </div>
+      <div id="edit-tx-meta" class="summary-grid"></div>
+      <div class="form-grid">
+        <label>Metode pembayaran<select id="edit-tx-payment"><option value="Cash">Cash</option><option value="QRIS">QRIS</option></select></label>
+        <label>Alasan perubahan (opsional)<input id="edit-tx-reason" maxlength="160" placeholder="Contoh: salah pilih varian"></label>
+        <label class="field-wide">Catatan transaksi<input id="edit-tx-note" maxlength="160" placeholder="Catatan transaksi"></label>
+      </div>
+      <div class="edit-items-head">
+        <div><strong>Item transaksi</strong><small>Menu dan harga mengikuti katalog aktif. ID, tanggal, waktu, dan sesi tidak diubah.</small></div>
+        <button type="button" class="secondary-btn" id="edit-tx-add-item">＋ Tambah Item</button>
+      </div>
+      <div id="edit-tx-items" class="edit-items"></div>
+      <div class="summary-total"><span>Total setelah perubahan</span><strong id="edit-tx-total">Rp0</strong></div>
+      <div id="edit-tx-error" class="hint-box error" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" data-close="edit-transaction-dialog">Batal</button>
+        <button type="submit" class="primary-btn">Simpan Perubahan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-log-dialog" class="modal">
+    <div class="modal-head">
+      <div><p class="eyebrow">RIWAYAT PERUBAHAN</p><h2>Log Edit Transaksi</h2></div>
+      <button type="button" class="icon-btn" data-close="edit-log-dialog">×</button>
+    </div>
+    <div id="edit-log-content" class="summary-content"></div>
+    <div class="modal-actions">
+      <button type="button" class="secondary-btn" data-close="edit-log-dialog">Tutup</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=20261209"></script>
+  <script src="app.js?v=20261213"></script>
 </body>
 </html>
