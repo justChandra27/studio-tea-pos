@@ -40,148 +40,221 @@ const SOURCE_LABELS = {
   import: "Import Excel",
 };
 const REFERENCE_CATALOG = [
+  // Tea (8)
   {
-    name: "Tea Original",
+    name: "Teh Original",
     category: "Tea",
-    prices: { "M-ICE": 5000, "L-ICE": 8000, "M-HOT": 5000 },
+    type: "beverage",
+    prices: { "M-ICE": 5000, "M-HOT": 5000, "L-ICE": 8000 },
   },
   {
     name: "Lemon Tea",
     category: "Tea",
+    type: "beverage",
     prices: { "M-ICE": 8000, "L-ICE": 10000 },
   },
   {
-    name: "Leci Tea",
+    name: "Leci tea",
     category: "Tea",
-    prices: { "M-ICE": 8000, "L-ICE": 10000 },
+    type: "beverage",
+    prices: { "M-ICE": 8000, "M-HOT": 8000, "L-ICE": 10000 },
   },
   {
-    name: "Milk Tea",
+    name: "Thai tea",
     category: "Tea",
+    type: "beverage",
     prices: { "M-ICE": 12000, "L-ICE": 15000 },
   },
   {
-    name: "Thai Tea",
+    name: "Green tea",
     category: "Tea",
+    type: "beverage",
     prices: { "M-ICE": 12000, "L-ICE": 15000 },
   },
   {
-    name: "Green Tea",
+    name: "Tea hijau",
     category: "Tea",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    type: "beverage",
+    prices: { "M-ICE": 5000, "M-HOT": 5000, "L-ICE": 8000 },
   },
 
+  // Milk (9)
   {
-    name: "Sunset Lover",
-    category: "Mocktail",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Matcha milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 15000, "L-ICE": 18000 },
   },
   {
-    name: "Golden Hour",
-    category: "Mocktail",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Milo milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
   },
   {
-    name: "Fusion Hulk",
-    category: "Mocktail",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Chocolate milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
   },
   {
-    name: "Blue Ocean",
-    category: "Mocktail",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Manggo milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
   },
   {
-    name: "Happy Soda",
-    category: "Mocktail",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Strawberry milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Brown sugar",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Red velvet",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Taro milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Avocado milk",
+    category: "Milk",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "M-HOT": 12000, "L-ICE": 15000 },
   },
 
+  // Coffee (10)
   {
-    name: "Americano",
+    name: "Ice Americano",
     category: "Coffee",
+    type: "beverage",
     prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
   {
     name: "Kopi Aren",
     category: "Coffee",
+    type: "beverage",
     prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
   {
-    name: "Kopi Latte",
+    name: "Kopi latte",
     category: "Coffee",
+    type: "beverage",
     prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
   {
-    name: "Kopi Signature",
+    name: "Avocado coffee",
     category: "Coffee",
+    type: "beverage",
     prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
   {
-    name: "Matcha Kopi Latte",
+    name: "Kopi signature",
     category: "Coffee",
-    prices: { "M-ICE": 15000, "M-HOT": 12000 },
+    type: "beverage",
+    prices: { "M-ICE": 15000 },
   },
   {
-    name: "Avocado Coffee",
+    name: "Matcha kopi latte",
     category: "Coffee",
+    type: "beverage",
     prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
-  { name: "Kopi Caramel", category: "Coffee", prices: { "M-ICE": 18000 } },
-  { name: "Americano Peach", category: "Coffee", prices: { "M-ICE": 18000 } },
-
   {
-    name: "Matcha Milk",
-    category: "Milk",
-    prices: { "M-ICE": 15000, "L-ICE": 18000 },
+    name: "Kopi Caramel",
+    category: "Coffee",
+    type: "beverage",
+    prices: { "M-ICE": 18000 },
   },
   {
-    name: "Milo Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Americano peach",
+    category: "Coffee",
+    type: "beverage",
+    prices: { "M-ICE": 18000 },
   },
   {
-    name: "Chocolate Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Kopi pandan",
+    category: "Coffee",
+    type: "beverage",
+    prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
   {
-    name: "Red Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
-  },
-  {
-    name: "Taro Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
-  },
-  {
-    name: "Brown Sugar",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
-  },
-  {
-    name: "Avocado Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
-  },
-  {
-    name: "Manggo Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
-  },
-  {
-    name: "Strawberry Milk",
-    category: "Milk",
-    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+    name: "Butterscotch kopi",
+    category: "Coffee",
+    type: "beverage",
+    prices: { "M-ICE": 15000, "M-HOT": 12000 },
   },
 
-  { name: "Teh Hangat", category: "Milk", prices: { "M-HOT": 5000 } },
-  { name: "Milk Tea Hangat", category: "Milk", prices: { "M-HOT": 8000 } },
-  { name: "Coklat Milk Hangat", category: "Milk", prices: { "M-HOT": 12000 } },
-  { name: "Milo Milk Hangat", category: "Milk", prices: { "M-HOT": 12000 } },
-  { name: "Green Tea Hangat", category: "Milk", prices: { "M-HOT": 12000 } },
-  { name: "Thai Tea Hangat", category: "Milk", prices: { "M-HOT": 12000 } },
+  // Mocktail (5)
+  {
+    name: "Sunset lover",
+    category: "Mocktail",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Golden hour",
+    category: "Mocktail",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Fushion hulk",
+    category: "Mocktail",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Blue ocean",
+    category: "Mocktail",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+  },
+  {
+    name: "Happy soda",
+    category: "Mocktail",
+    type: "beverage",
+    prices: { "M-ICE": 12000, "L-ICE": 15000 },
+  },
+
+  // Tea (lanjutan sesuai urutan katalog)
+  {
+    name: "Mineral",
+    category: "Tea",
+    type: "beverage",
+    prices: { "M-ICE": 5000 },
+  },
+  {
+    name: "Milk tea",
+    category: "Tea",
+    type: "beverage",
+    prices: { "M-ICE": 12000 },
+  },
+
+  // Food (2)
+  {
+    name: "Kentang Goreng",
+    category: "Food",
+    type: "food",
+    price: 10000,
+  },
+  {
+    name: "Air Mineral",
+    category: "Food",
+    type: "food",
+    price: 5000,
+  },
 ];
 
 let activeCategory = "Semua";
@@ -1787,9 +1860,22 @@ $("menu-filter-category").addEventListener("change", renderMenus);
 $("menu-filter-status").addEventListener("change", renderMenus);
 
 function buildReferenceMenu(entry) {
+  const isFood = entry.type === "food" || entry.category === "Food";
+  if (isFood) {
+    return {
+      id: uniqueMenuId(),
+      name: entry.name,
+      category: "Food",
+      type: "food",
+      price: positiveNumber(entry.price),
+      active: true,
+    };
+  }
   const variants = defaultVariants();
-  Object.entries(entry.prices).forEach(([key, price]) => {
-    variants[key] = { active: true, price };
+  Object.entries(entry.prices || {}).forEach(([key, price]) => {
+    if (VARIANT_META[key]) {
+      variants[key] = { active: true, price: positiveNumber(price) };
+    }
   });
   return {
     id: uniqueMenuId(),
@@ -1866,29 +1952,35 @@ $("rename-category").onclick = () => {
 };
 };
 $("load-reference-menu").onclick = () => {
+  const totalCatalog = REFERENCE_CATALOG.length;
   const existing = new Set(state.menus.map((m) => normalizeName(m.name)));
   const addable = REFERENCE_CATALOG.filter(
     (entry) => !existing.has(normalizeName(entry.name))
   );
-  const skipped = REFERENCE_CATALOG.length - addable.length;
+  const skipped = totalCatalog - addable.length;
   if (!addable.length) {
     toast(
-      `Semua ${REFERENCE_CATALOG.length} menu referensi sudah ada. Tidak ada duplikasi.`
+      `Katalog referensi (${totalCatalog} menu): 0 ditambahkan, ${skipped} dilewati karena sudah tersedia.`
     );
     return;
   }
   if (
     !confirm(
-      `Tambahkan ${addable.length} menu referensi Studio Tea? ${
-        skipped ? `${skipped} menu dilewati karena sudah ada. ` : ""
-      }Menu yang sudah ada tidak akan diubah.`
+      `Muat katalog referensi Studio Tea (${totalCatalog} menu dalam katalog)?\n\n` +
+        `• Akan ditambahkan: ${addable.length} menu baru\n` +
+        `• Dilewati (sudah ada): ${skipped} menu\n\n` +
+        `Menu, harga, kategori, dan status yang sudah ada tidak akan diubah atau ditimpa.`
     )
   )
     return;
+  const menuSnapshot = state.menus.slice();
   addable.forEach((entry) => state.menus.push(buildReferenceMenu(entry)));
-  saveState();
+  if (!saveState()) {
+    state.menus = menuSnapshot;
+    return;
+  }
   toast(
-    `Katalog referensi: ${addable.length} menu ditambahkan, ${skipped} dilewati.`
+    `Katalog referensi (${totalCatalog} menu): ${addable.length} ditambahkan, ${skipped} dilewati karena sudah tersedia.`
   );
 };
 
@@ -6822,26 +6914,66 @@ function downloadBlob(blob, filename) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
-if ($("backup-data")) $("backup-data").onclick = () => {
-$("backup-data").onclick = () => {
+function buildBackupFilename(date = new Date()) {
+  const day = dateKey(date);
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  const ss = String(date.getSeconds()).padStart(2, "0");
+  return `Backup_Studio_Tea_${day}_${hh}-${mm}-${ss}.json`;
+}
+
+function createBackupSnapshot() {
+  const clone = JSON.parse(JSON.stringify(state && typeof state === "object" ? state : {}));
+  if (!Array.isArray(clone.menus)) clone.menus = [];
+  if (!Array.isArray(clone.categories)) clone.categories = getCategories();
+  if (!Array.isArray(clone.transactions)) clone.transactions = [];
+  if (!Array.isArray(clone.sessions)) clone.sessions = [];
+  if (!Array.isArray(clone.importBatches)) clone.importBatches = [];
+  if (!clone.schemaVersion) clone.schemaVersion = SCHEMA_VERSION;
+  return clone;
+}
+
+function createBackupPayload(now = new Date()) {
+  const snapshot = createBackupSnapshot();
+  const exportedAt = now.toISOString();
+  return {
+    app: "Studio Tea POS",
+    appVersion: "1.0",
+    backupFormatVersion: 1,
+    schemaVersion: Number(snapshot.schemaVersion) || SCHEMA_VERSION,
+    storageKey: STORAGE_KEY,
+    exportedAt,
+    exportedAtLocal: formatDateTimeIdLong(exportedAt),
+    counts: {
+      menus: snapshot.menus.length,
+      categories: snapshot.categories.length,
+      transactions: snapshot.transactions.length,
+      sessions: snapshot.sessions.length,
+      importBatches: snapshot.importBatches.length,
+    },
+    note: "Cadangan lengkap data Studio Tea POS. Jangan mengubah isi file secara manual.",
+    data: snapshot,
+  };
+}
+
+function exportBackupJson() {
   try {
-    const payload = {
-      app: "Studio Tea POS",
-      storageKey: STORAGE_KEY,
-      exportedAt: new Date().toISOString(),
-      note: "Cadangan lengkap menu dan transaksi. Jangan mengubah isi file.",
-      data: state,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: "application/json",
-    });
-    downloadBlob(blob, `Backup_Studio_Tea_${dateKey(new Date())}.json`);
+    const now = new Date();
+    const payload = createBackupPayload(now);
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    downloadBlob(blob, buildBackupFilename(now));
     toast("Backup JSON berhasil diunduh");
-  } catch {
+  } catch (error) {
+    console.error(error);
     alert("Backup gagal dibuat. Coba lagi atau periksa izin unduhan browser.");
   }
-};
-};
+}
+
+const backupDataBtn = $("backup-data");
+if (backupDataBtn) {
+  backupDataBtn.addEventListener("click", exportBackupJson);
+}
 /* ---------- Inisialisasi ---------- */
 
 document.querySelectorAll("[data-close]").forEach((button) => {
